@@ -115,6 +115,11 @@ tr[data-a]{cursor:pointer} tr.sel td{background:var(--track);font-weight:600}
 .pl i{width:12px;height:12px;border-radius:3px}.pl .pn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl .pv,.pl .pp{font-variant-numeric:tabular-nums}.pl .pp{text-align:right;color:var(--mute)}
 .lcwrap{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 10px 6px;margin-top:10px}
 .lc{display:block;width:100%;height:auto}.lc .lg{stroke:var(--line);stroke-width:1}.lc .lz{stroke:var(--mute);stroke-width:1}.lc .la{font-size:9.5px;fill:var(--mute)}.lc .ld{stroke:var(--card);stroke-width:2}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(env(safe-area-inset-bottom) + 6px)}
+.tabbar button{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;border:none;background:none;color:var(--mute);font-size:11px;font-weight:600;min-height:50px;padding:4px 0}
+.tabbar svg{width:23px;height:23px}.tabbar button.on{color:var(--accent)}
+.tabbar .badge{position:absolute;top:1px;left:calc(50% + 6px);min-width:17px;height:17px;border-radius:9px;background:var(--bad);color:#fff;font-size:10.5px;line-height:17px;text-align:center;padding:0 4px}
+#app{padding-bottom:84px}
 .bchead{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);padding:2px 2px 8px}.bchead b{color:var(--ink,inherit);font-weight:600}
 .catsel{width:100%;min-height:40px;margin-top:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px}
 .sv{padding:12px 0;border-top:1px solid var(--line)}.sv:first-of-type{border-top:none;padding-top:2px}
@@ -141,7 +146,7 @@ textarea{padding:10px 12px !important;min-height:150px;font:14px/1.45 ui-monospa
 .brow .full{grid-column:1/-1}
 .brow input,.brow select{margin:4px 0 8px}
 .brow label{font-size:12px;color:var(--mute)}
-#toast{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);max-width:520px;margin:0 auto;background:#222;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 76px);max-width:520px;margin:0 auto;background:#222;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
 #toast.show{opacity:1;pointer-events:auto} #toast.bad{background:#8c1d18}
 </style>
 </head>
@@ -452,13 +457,13 @@ const DEMO = !FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.startsWith('PASTE
 const FB_VERSION = '10.14.1';
 
 const S = {
-  ready: false, user: null, months: {}, sel: null, view: 'month', open: {}, settingsOpen: false,
+  ready: false, user: null, months: {}, sel: null, view: 'month', open: {}, tab: 'summary',
   config: {items: BL.DEFAULT_ITEMS, rules: BL.DEFAULT_RULES, split: 50, income: {...BL.DEFAULT_INCOME}},
   settled: {}, collapsed: {}, chartTable: false
 };
 try { S.collapsed = JSON.parse(localStorage.getItem('bt_collapsed') || '{}'); } catch (e) {}
-const saveCollapsed = () => { try { localStorage.setItem('bt_collapsed', JSON.stringify(S.collapsed)); } catch (e) {} };
-let ME = ''; try { ME = localStorage.getItem('bt_me') || ''; } catch (e) {}
+const saveCollapsed = () => { try { localStorage.setItem('bt_collapsed', JSON.stringify(S.collapsed)); } catch (e) {} if (!DEMO && store && store.saveProfile) store.saveProfile({collapsed: Object.keys(S.collapsed).filter(k => S.collapsed[k])}).catch(() => {}); };
+let ME = ''; try { if (DEMO) ME = localStorage.getItem('bt_me') || ''; } catch (e) {}
 const setMe = n => { ME = n; try { localStorage.setItem('bt_me', n); } catch (e) {} };
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -523,6 +528,13 @@ async function makeFirebaseStore(){
       if (snap.exists()){ const d = snap.data(); S.config = {items: d.items || BL.DEFAULT_ITEMS, rules: d.rules != null ? d.rules : BL.DEFAULT_RULES, split: d.split != null ? d.split : 50, income: {...BL.DEFAULT_INCOME, ...(d.income || {})}}; }
       refresh();
     }, fail));
+    // Who you are and which sections you folded away follow your login, not the device.
+    unsubs.push(onSnapshot(doc(db, 'budget', 'profiles'), snap => {
+      const p = (snap.exists() ? (snap.data() || {}) : {})[S.user.uid] || {};
+      if (p.name) ME = p.name;
+      if (Array.isArray(p.collapsed)){ S.collapsed = {}; p.collapsed.forEach(k => S.collapsed[k] = true); try { localStorage.setItem('bt_collapsed', JSON.stringify(S.collapsed)); } catch (e) {} }
+      refresh();
+    }, fail));
     unsubs.push(onSnapshot(doc(db, 'budget', 'settlements'), snap => {
       S.settled = snap.exists() ? ((snap.data() || {}).entries || {}) : {};
       refresh();
@@ -541,7 +553,7 @@ async function makeFirebaseStore(){
       });
     }, fail));
   }
-  const unlisten = () => { unsubs.forEach(u => u()); unsubs = []; S.months = {}; S.settled = {}; };
+  const unlisten = () => { unsubs.forEach(u => u()); unsubs = []; S.months = {}; S.settled = {}; ME = ''; };
 
   return {
     async start(){
@@ -551,6 +563,7 @@ async function makeFirebaseStore(){
         render();
       });
     },
+    async saveProfile(patch){ if (!S.user) return; await setDoc(doc(db, 'budget', 'profiles'), {[S.user.uid]: patch}, {merge: true}); },
     async login(email, pw){ await authM.signInWithEmailAndPassword(auth, email, pw); },
     async saveRows(recs, by){
       const byMonth = {};
@@ -622,7 +635,7 @@ function pickMonth(){
   const prev = BL.prevMonthKey(), upTo = list.filter(m => m <= prev);
   S.sel = list.includes(prev) ? prev : (upTo.length ? upTo[upTo.length - 1] : list[list.length - 1]);
 }
-function refresh(){ if (!S.settingsOpen) render(); }
+function refresh(){ if (S.tab !== 'settings') render(); }
 
 const barClass = pct => pct > 1 ? 'bad' : pct > .85 ? 'warn' : '';
 const pctOf = (spent, budget) => budget > 0 ? spent / budget : (spent > 0 ? 2 : 0);
@@ -841,37 +854,38 @@ function tableHTML(lines){
   }).join('') + `</table></div>`;
 }
 
-function mainHTML(){
-  secIds = [];
-  const M = model(), {ctx, list, sel, keys, sum, st} = M;
+const TABS = [
+  ['summary', 'Summary', '<path d="M12 3v9h9"/><path d="M20.5 15A9 9 0 1 1 9 3.5"/>'],
+  ['spending', 'Spending', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
+  ['uncat', 'Uncategorised', '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.2"/>'],
+  ['settings', 'Settings', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>']
+];
+function tabbarHTML(){
+  let badge = 0;
+  try { if (BL.monthList(S.months).length) badge = model().sum.uncat.txs.length; } catch (e) {}
+  return `<nav class="tabbar" aria-label="Sections">` + TABS.map(t =>
+    `<button data-a="tab" data-v="${t[0]}" class="${S.tab === t[0] ? 'on' : ''}"${S.tab === t[0] ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t[2]}</svg>` +
+    `<span>${t[1]}</span>${t[0] === 'uncat' && badge ? `<b class="badge">${badge > 99 ? '99+' : badge}</b>` : ''}</button>`).join('') + `</nav>`;
+}
+function navHTML(M, tools){
+  const {list, sel} = M, idx = list.indexOf(sel);
+  const opts = list.map(m => `<option value="${m}"${m === sel ? ' selected' : ''}>${BL.monthLabel(m)}</option>`).join('');
+  return `<div class="bar" style="margin-top:14px"><button class="btn icon" data-a="prev" ${idx <= 0 ? 'disabled' : ''} aria-label="Previous month">‹</button>` +
+    `<select id="msel" aria-label="Month">${opts}</select>` +
+    `<button class="btn icon" data-a="next" ${idx >= list.length - 1 ? 'disabled' : ''} aria-label="Next month">›</button></div>` +
+    `<div class="seg"><button data-a="view" data-v="month" class="${S.view === 'month' ? 'on' : ''}">Month</button><button data-a="view" data-v="ytd" class="${S.view === 'ytd' ? 'on' : ''}">Year to date</button></div>` +
+    (tools ? `<div class="tools"><button class="ghost" data-a="collapseall">Collapse all</button><button class="ghost" data-a="expandall">Expand all</button></div>` : '');
+}
+
+function summaryTab(M){
+  const {ctx, list, sel, keys, sum, st} = M;
   const pv = BL.personal(sum, 'Vidhi'), ps = BL.personal(sum, 'Sarthak');
-  const idx = list.indexOf(sel);
-  const opts = (list.length ? list : [sel]).map(m => `<option value="${m}"${m === sel ? ' selected' : ''}>${BL.monthLabel(m)}</option>`).join('');
   const periodLabel = S.view === 'ytd' ? `${BL.monthLabel(keys.length ? keys[0] : sel)} to ${BL.monthLabel(sel)}` : BL.monthLabel(sel);
-
-  let h = `<div class="wrap"><header><h1>Household budget</h1><div>` +
-    `<button class="btn icon" data-a="settings" aria-label="Settings">⚙︎</button>` +
-    (DEMO ? '' : `<button class="ghost" data-a="signout">Sign out</button>`) + `</div></header>`;
-  if (DEMO) h += `<div class="banner">Demo mode: your data stays on this device only. Add your Firebase details to share it with Vidhi.</div>`;
-  if (!ME) h += `<div class="card" style="margin:8px 0"><b>Whose phone is this?</b><div class="small mute">Uploads from this phone are recorded as paid by you.</div><div class="me"><button class="btn primary" data-a="me" data-v="Sarthak">I’m Sarthak</button><button class="btn primary" data-a="me" data-v="Vidhi">I’m Vidhi</button></div></div>`;
-  h += `<button class="btn primary block" data-a="upload">Upload CSV</button>`;
-
-  if (!list.length){
-    return h + `<div class="card" style="margin-top:14px"><b>No transactions yet.</b><p class="mute" style="margin:6px 0 0">Tap “Upload CSV” and choose the export from your transactions app. You can pick more than one file.</p></div></div>`;
-  }
-
-  h += `<div class="bar" style="margin-top:14px"><button class="btn icon" data-a="prev" ${idx <= 0 ? 'disabled' : ''} aria-label="Previous month">‹</button>` +
-       `<select id="msel" aria-label="Month">${opts}</select>` +
-       `<button class="btn icon" data-a="next" ${idx >= list.length - 1 ? 'disabled' : ''} aria-label="Next month">›</button></div>` +
-       `<div class="seg"><button data-a="view" data-v="month" class="${S.view === 'month' ? 'on' : ''}">Month</button><button data-a="view" data-v="ytd" class="${S.view === 'ytd' ? 'on' : ''}">Year to date</button></div>` +
-       `<div class="tools"><button class="ghost" data-a="collapseall">Collapse all</button><button class="ghost" data-a="expandall">Expand all</button></div>`;
-
-  // ---- savings buckets (top) ----
+  let h = '';
   const svr = savingsHTML(M);
   const fm = n => (n < 0 ? '−' : '') + $0(Math.abs(n));
   h += secHTML('savings', 'Savings buckets', `S ${fm(svr.bal.Sarthak)} · V ${fm(svr.bal.Vidhi)}`, svr.html).replace('class="sec"', 'class="sec" style="margin-top:12px"');
 
-  // ---- summary sheet ----
   let digest = '';
   if (S.view === 'month'){
     const rec = S.settled[sel];
@@ -882,7 +896,7 @@ function mainHTML(){
        panelHTML("Vidhi's personal", pv.spent, pv.budget, pv.extra ? `<div class="small mute" style="margin-top:6px">Includes ${$0(pv.extra)} in categories with no budget line.</div>` : '') +
        panelHTML("Sarthak's personal", ps.spent, ps.budget, ps.extra ? `<div class="small mute" style="margin-top:6px">Includes ${$0(ps.extra)} in categories with no budget line.</div>` : '') +
        `<div class="panel small mute" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>Total spent ${$0(sum.spentTotal)} of ${$0(sum.budgetTotal)}</span><span>Money in ${$0(sum.income.total)}</span></div>` +
-       (sum.uncat.spent ? `<div class="small warnbox" style="margin-top:0">${$0(sum.uncat.spent)} is uncategorised, so it is not in any of the three totals above.</div>` : '');
+       (sum.uncat.spent ? `<div class="small warnbox" style="margin-top:0">${$0(sum.uncat.spent)} is uncategorised, so it is not in any of the three totals above. Sort it in the Uncategorised tab.</div>` : '');
   h += `<div class="card" style="margin-top:8px">${secHead('summary', periodLabel + ' summary', digest)}${S.collapsed.summary ? '' : summaryBody}</div>`;
 
   h += secHTML('pie-Shared', 'Our spending split', $0(st.spent), pieHTML(sum.groups.find(g => g.name === 'Shared').lines.concat(sum.unbudgeted.filter(l => l.group === 'Shared'))));
@@ -891,27 +905,10 @@ function mainHTML(){
     h += secHTML('pie-' + who, who + "'s personal split", $0(BL.personal(sum, who).spent), pieHTML(stripP(who, ls)));
   }
   h += paidSectionHTML(st, 'Sarthak') + paidSectionHTML(st, 'Vidhi') + unsetSectionHTML(st);
-
-  // ---- budget by category: bar charts ----
-  h += `<h2 style="margin-top:26px">Budget by category</h2>`;
-  for (const g of sum.groups){
-    h += secHTML('cat-' + g.name, LABEL[g.name] || g.name, `${$0(g.spent)} of ${$0(g.budget)}`, `<div class="list">${g.lines.map(l => lineHTML(l, g.name + '|' + l.name, g.name === 'Shared')).join('')}</div>`);
-  }
-  if (sum.unbudgeted.length){
-    h += secHTML('unbudgeted', 'Not in your budget', $0(sum.unbudgeted.reduce((a, l) => a + l.spent, 0)),
-         `<div class="list">${sum.unbudgeted.map(l => lineHTML(l, 'ub|' + l.name, l.group === 'Shared')).join('')}</div>` +
-         `<p class="small mute" style="margin:8px 2px 0">These categories are in your CSV but have no budget line. Add one in Settings (⚙︎) to track them. Vidhi’s and Sarthak’s ones are counted in their personal totals above.</p>`);
-  }
-  if (sum.uncat.txs.length){
-    h += secHTML('uncat', 'Uncategorised', $0(sum.uncat.spent),
-         uncatBodyHTML(sum, ctx) +
-         `<p class="small mute" style="margin:8px 2px 0">Pick a category for each item. For repeat merchants, add a rule in Settings (⚙︎), e.g. <code>uber = Vidhi's Travel</code>, and they will be sorted automatically.</p>`);
-  }
   if (sum.income.txs.length){
     h += secHTML('income', 'Money in', $0(sum.income.total),
          `<div class="list">${lineHTML({name: 'Salary, refunds and other income', budgeted: false, spent: sum.income.total, budget: 0, txs: sum.income.txs}, 'income')}</div>`);
   }
-
   const mb = BL.monthlyBudgetCents(ctx.items);
   h += secHTML('months', 'All months', '', `<div class="list"><table><tr><th>Month</th><th>Spent</th><th>Budget</th><th>Diff</th></tr>` +
     [...list].reverse().map(m => {
@@ -920,6 +917,44 @@ function mainHTML(){
       return `<tr data-a="jump" data-m="${m}" class="${m === sel ? 'sel' : ''}"><td>${BL.monthLabel(m)}</td><td>${$0(spent)}</td><td>${$0(mb)}</td><td class="${d >= 0 ? 'ok' : 'bad'}">${d >= 0 ? '' : '−'}${$0(Math.abs(d))}</td></tr>`;
     }).join('') + `</table></div>` +
     `<p class="small mute" style="margin:8px 2px 0">Weekly, quarterly and yearly budgets are spread evenly per month (a yearly $1,100 is $92 a month). Use “Year to date” to see lumpy bills such as council rates.</p>`);
+  return h;
+}
+
+function spendingTab(M){
+  const {sum} = M;
+  let h = `<h2 style="margin-top:6px">Budget by category</h2>`;
+  for (const g of sum.groups){
+    h += secHTML('cat-' + g.name, LABEL[g.name] || g.name, `${$0(g.spent)} of ${$0(g.budget)}`, `<div class="list">${g.lines.map(l => lineHTML(l, g.name + '|' + l.name, g.name === 'Shared')).join('')}</div>`);
+  }
+  if (sum.unbudgeted.length){
+    h += secHTML('unbudgeted', 'Not in your budget', $0(sum.unbudgeted.reduce((a, l) => a + l.spent, 0)),
+         `<div class="list">${sum.unbudgeted.map(l => lineHTML(l, 'ub|' + l.name, l.group === 'Shared')).join('')}</div>` +
+         `<p class="small mute" style="margin:8px 2px 0">These categories are in your CSV but have no budget line. Add one in Settings to track them. Vidhi’s and Sarthak’s ones are counted in their personal totals.</p>`);
+  }
+  return h;
+}
+
+function uncatTab(M){
+  const {sum, ctx} = M;
+  if (!sum.uncat.txs.length) return `<div class="card" style="margin-top:14px"><b>Nothing to sort.</b><p class="mute" style="margin:6px 0 0">Every transaction in this period has a category.</p></div>`;
+  return `<h2 style="margin-top:6px">Uncategorised</h2><div class="small mute" style="margin:0 2px 8px">${plural(sum.uncat.txs.length, 'item')} · ${$0(sum.uncat.spent)}. Pick a category for each one.</div>` + uncatBodyHTML(sum, ctx) +
+    `<p class="small mute" style="margin:8px 2px 0">For repeat merchants, add a rule in Settings, e.g. <code>uber = Vidhi's Travel</code>, and they will be sorted automatically.</p>`;
+}
+
+function mainHTML(){
+  secIds = [];
+  const M = model(), list = M.list;
+  let h = `<div class="wrap"><header><h1>Household budget</h1></header>`;
+  if (DEMO) h += `<div class="banner">Demo mode: your data stays on this device only. Add your Firebase details to share it with Vidhi.</div>`;
+  if (S.tab === 'summary'){
+    if (!ME) h += `<div class="card" style="margin:8px 0"><b>Who are you?</b><div class="small mute">${DEMO ? 'Uploads from this phone are recorded as paid by you.' : 'Uploads are recorded as paid by you. This is saved to your login, so it follows you to any device.'}</div><div class="me"><button class="btn primary" data-a="me" data-v="Sarthak">I’m Sarthak</button><button class="btn primary" data-a="me" data-v="Vidhi">I’m Vidhi</button></div></div>`;
+    h += `<button class="btn primary block" data-a="upload">Upload CSV</button>`;
+  }
+  if (!list.length){
+    return h + `<div class="card" style="margin-top:14px"><b>No transactions yet.</b><p class="mute" style="margin:6px 0 0">${S.tab === 'summary' ? 'Tap “Upload CSV” and choose the export from your transactions app. You can pick more than one file.' : 'Upload a CSV from the Summary tab first.'}</p></div></div>`;
+  }
+  h += navHTML(M, S.tab !== 'uncat');
+  h += S.tab === 'spending' ? spendingTab(M) : S.tab === 'uncat' ? uncatTab(M) : summaryTab(M);
   return h + `</div>`;
 }
 
@@ -942,17 +977,17 @@ function clearHTML(){
     `<div class="clr"><select id="clrYear">${years.slice().reverse().map(y => `<option value="${y}">${y}</option>`).join('')}</select><button class="btn danger" data-a="clry">Clear year…</button></div>`;
 }
 function settingsHTML(){
-  return `<div class="wrap"><header><h1>Settings</h1><button class="btn" data-a="cancelcfg">Cancel</button></header>` +
+  return `<div class="wrap"><header><h1>Settings</h1></header>` +
     `<h2>Budget categories</h2><div id="rows">${S.config.items.map(settingsRowHTML).join('')}</div>` +
     `<button class="btn block" data-a="addrow">+ Add a category</button>` +
     `<h2>Splitting our spending</h2><div class="field"><label class="small mute">Sarthak’s share of “Our spending” (%). 50 means an equal split; Vidhi covers the rest.</label><input id="split" type="number" inputmode="decimal" min="0" max="100" step="1" value="${esc(S.config.split != null ? S.config.split : 50)}"></div>` +
     `<h2>Income per month</h2><div class="field"><label class="small mute">Sarthak ($ per month)</label><input id="inc-S" type="number" inputmode="decimal" min="0" step="1" value="${esc((S.config.income || BL.DEFAULT_INCOME).Sarthak)}">` +
     `<label class="small mute">Vidhi ($ per month)</label><input id="inc-V" type="number" inputmode="decimal" min="0" step="1" value="${esc((S.config.income || BL.DEFAULT_INCOME).Vidhi)}"></div>` +
-    `<h2>This phone</h2><div class="small mute">Uploads from this phone count as paid by <b>${esc(ME || 'nobody yet')}</b>.</div><div class="me"><button class="btn${ME === 'Sarthak' ? ' primary' : ''}" data-a="me" data-v="Sarthak">I’m Sarthak</button><button class="btn${ME === 'Vidhi' ? ' primary' : ''}" data-a="me" data-v="Vidhi">I’m Vidhi</button></div>` +
+    `<h2>${DEMO ? 'This phone' : 'Your login'}</h2><div class="small mute">${DEMO ? 'Uploads from this phone' : 'Uploads from ' + esc((S.user && S.user.email) || 'your login') + ' on any device'} count as paid by <b>${esc(ME || 'nobody yet')}</b>.</div><div class="me"><button class="btn${ME === 'Sarthak' ? ' primary' : ''}" data-a="me" data-v="Sarthak">I’m Sarthak</button><button class="btn${ME === 'Vidhi' ? ' primary' : ''}" data-a="me" data-v="Vidhi">I’m Vidhi</button></div>` +
     `<h2>Rules</h2><p class="small mute" style="margin:0 0 6px">One per line. <code>keyword = Category</code> sorts rows that have no category by their note or merchant. <code>!keyword = Category</code> overrides the category on every row. Lines starting with # are notes. The first match wins, so put specific words first (“uber eats” before “uber”).</p>` +
     `<textarea id="rules" spellcheck="false">${esc(S.config.rules)}</textarea>` +
     `<button class="btn primary block" data-a="savecfg" style="margin-top:12px">Save</button>` + clearHTML() +
-    (DEMO ? `<button class="ghost" data-a="clear" style="margin-top:18px">Clear demo data on this device</button>` : '') + `</div>`;
+    (DEMO ? `<button class="ghost" data-a="clear" style="margin-top:18px">Clear demo data on this device</button>` : `<h2>Account</h2><div class="small mute">Signed in as ${esc((S.user && S.user.email) || '')}.</div><button class="btn block" data-a="signout" style="margin-top:8px">Sign out</button>`) + `</div>`;
 }
 
 function loginHTML(){
@@ -967,7 +1002,7 @@ function render(){
   if (!S.ready){ app.innerHTML = '<div class="wrap"><p class="mute pad">Loading…</p></div>'; return; }
   if (!DEMO && !S.user){ app.innerHTML = loginHTML(); return; }
   const y = window.scrollY;
-  app.innerHTML = S.settingsOpen ? settingsHTML() : mainHTML();
+  app.innerHTML = (S.tab === 'settings' ? settingsHTML() : mainHTML()) + tabbarHTML();
   if (y) window.scrollTo(0, y);
 }
 
@@ -998,7 +1033,7 @@ document.addEventListener('click', async e => {
     if (!ME){ toast('Tap “I’m Sarthak” or “I’m Vidhi” first, so uploads are recorded under the right person.', true); window.scrollTo(0, 0); return; }
     document.getElementById('file').click();
   }
-  else if (a === 'me'){ setMe(el.dataset.v); render(); }
+  else if (a === 'me'){ setMe(el.dataset.v); if (!DEMO && store.saveProfile) store.saveProfile({name: el.dataset.v}).catch(err => toast('Could not save: ' + (err.code || err.message), true)); render(); }
   else if (a === 'sec'){ const id = el.dataset.id; S.collapsed[id] = !S.collapsed[id]; saveCollapsed(); render(); }
   else if (a === 'collapseall'){ secIds.forEach(id => S.collapsed[id] = true); saveCollapsed(); render(); }
   else if (a === 'expandall'){ S.collapsed = {}; saveCollapsed(); render(); }
@@ -1032,8 +1067,7 @@ document.addEventListener('click', async e => {
     const box = [...document.querySelectorAll('.txs')].find(x => x.dataset.for === k);
     if (box) box.classList.toggle('open', !!S.open[k]);
   }
-  else if (a === 'settings'){ S.settingsOpen = true; render(); window.scrollTo(0, 0); }
-  else if (a === 'cancelcfg'){ S.settingsOpen = false; render(); }
+  else if (a === 'tab'){ S.tab = el.dataset.v; render(); window.scrollTo(0, 0); }
   else if (a === 'addrow'){
     document.getElementById('rows').insertAdjacentHTML('beforeend', settingsRowHTML({group: 'Shared', name: '', freq: 'monthly', amount: ''}));
     const rows = document.querySelectorAll('.brow'); rows[rows.length - 1].querySelector('.b-name').focus();
@@ -1041,7 +1075,7 @@ document.addEventListener('click', async e => {
   else if (a === 'delrow'){ el.closest('.brow').remove(); }
   else if (a === 'savecfg'){
     const cfg = readSettings();
-    try { await store.saveConfig(cfg); S.config = cfg; S.settingsOpen = false; render(); toast('Saved.'); }
+    try { await store.saveConfig(cfg); S.config = cfg; render(); toast('Saved.'); }
     catch (err){ toast('Could not save: ' + (err.code || err.message), true); }
   }
   else if (a === 'clrm' || a === 'clry'){
@@ -1061,7 +1095,7 @@ document.addEventListener('click', async e => {
     } catch (err){ toast('Could not clear: ' + (err.code || err.message), true); }
   }
   else if (a === 'signout'){ await store.signOut(); }
-  else if (a === 'clear'){ if (confirm('Delete all demo transactions on this device?')){ await store.clearAll(); S.sel = null; S.settingsOpen = false; render(); } }
+  else if (a === 'clear'){ if (confirm('Delete all demo transactions on this device?')){ await store.clearAll(); S.sel = null; render(); } }
 });
 
 document.addEventListener('change', async e => {
