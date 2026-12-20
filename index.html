@@ -609,7 +609,10 @@ async function makeFirebaseStore(){
 /* ---------------- importing ---------------- */
 async function importText(text, label, by){
   const p = BL.parseTransactions(text);
-  if (p.error){ toast(label + ': ' + p.error, true); return 'bad'; }
+  if (p.error){
+    const t = String(text || ''), pv = t.replace(/\s+/g, ' ').trim().slice(0, 60);
+    toast(label + ': ' + p.error + ` Received ${t.length} characters${pv ? ': “' + pv + '…”' : ''}.`, true); return 'bad';
+  }
   const plan = BL.planImport(S.months, p.records);
   const writes = [...plan.add, ...plan.upd];
   try { await store.saveRows(writes, by); }
