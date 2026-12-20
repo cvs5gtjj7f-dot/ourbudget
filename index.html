@@ -113,6 +113,8 @@ tr[data-a]{cursor:pointer} tr.sel td{background:var(--track);font-weight:600}
 .pie circle{stroke-linecap:butt}.pie .pt1{font-size:11px;font-weight:700;fill:var(--ink)}.pie .pt2{font-size:6px;fill:var(--mute)}
 .pl{display:grid;grid-template-columns:12px 1fr auto 40px;gap:8px;align-items:center;font-size:14px;padding:5px 0}
 .pl i{width:12px;height:12px;border-radius:3px}.pl .pn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl .pv,.pl .pp{font-variant-numeric:tabular-nums}.pl .pp{text-align:right;color:var(--mute)}
+.lcwrap{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 10px 6px;margin-top:10px}
+.lc{display:block;width:100%;height:auto}.lc .lg{stroke:var(--line);stroke-width:1}.lc .lz{stroke:var(--mute);stroke-width:1}.lc .la{font-size:9.5px;fill:var(--mute)}.lc .ld{stroke:var(--card);stroke-width:2}
 .bchead{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);padding:2px 2px 8px}.bchead b{color:var(--ink,inherit);font-weight:600}
 .catsel{width:100%;min-height:40px;margin-top:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px}
 .sv{padding:12px 0;border-top:1px solid var(--line)}.sv:first-of-type{border-top:none;padding-top:2px}
@@ -437,12 +439,12 @@ window.BL = BL;
    Leave the placeholder text as-is to try the app in "demo mode" (data stays on this device).
    ===================================================================== */
 const FIREBASE_CONFIG = {
-  apiKey:            "PASTE_API_KEY",
-  authDomain:        "PASTE_PROJECT_ID.firebaseapp.com",
-  projectId:         "PASTE_PROJECT_ID",
-  storageBucket:     "PASTE_PROJECT_ID.firebasestorage.app",
-  messagingSenderId: "PASTE_SENDER_ID",
-  appId:             "PASTE_APP_ID"
+  apiKey:            "AIzaSyCo51hzvmlsG3d_B4r7iX22k-37aXwcdCY",
+  authDomain:        "ourbudget-d2d5f.firebaseapp.com",
+  projectId:         "ourbudget-d2d5f",
+  storageBucket:     "ourbudget-d2d5f.firebasestorage.app",
+  messagingSenderId: "496899894883",
+  appId:             "1:496899894883:web:364e47dfa197bef01a5256"
 };
 /* ===================================================================== */
 
@@ -767,10 +769,28 @@ function savingsHTML(M){
   h += `<p class="small mute" style="margin:2px 2px 0">The balance keeps growing: each month adds income minus personal spending minus a ${st.pct}% / ${100 - st.pct}% share of our spending (whoever paid, so what one of you owes the other is already taken off). It runs from your first month to ${BL.monthLabel(sel)}.</p>`;
   if (sum.uncat.spent) h += `<div class="warnbox">⚠ ${$0(sum.uncat.spent)} is uncategorised and not deducted yet, so savings look higher than they are.</div>`;
   if (st.unknown) h += `<div class="warnbox" style="margin-top:6px">${$0(st.unknown)} of our spending has no payer set. It is still counted in each share.</div>`;
-  h += `<div class="list" style="margin-top:10px"><table><tr><th>Month</th><th>Sarthak</th><th>Vidhi</th></tr>` +
+  h += lineChartHTML(rows) +
+    `<details class="small" style="margin:8px 2px 0"><summary class="mute">View as table</summary><div class="list" style="margin-top:6px"><table><tr><th>Month</th><th>Sarthak</th><th>Vidhi</th></tr>` +
     [...rows].reverse().map(r => `<tr><td>${BL.monthLabel(r.m)}${r.flag}</td><td class="${r.balS >= 0 ? 'ok' : 'bad'}">${f(r.balS)}<br><small class="mute">${r.x.Sarthak.saved >= 0 ? '+' : ''}${f(r.x.Sarthak.saved)}</small></td><td class="${r.balV >= 0 ? 'ok' : 'bad'}">${f(r.balV)}<br><small class="mute">${r.x.Vidhi.saved >= 0 ? '+' : ''}${f(r.x.Vidhi.saved)}</small></td></tr>`).join('') +
-    `</table></div><p class="small mute" style="margin:6px 2px 0">Big number = total saved to the end of that month; small number = saved in that month.${rows.some(r => r.flag) ? ' * Month still in progress, or with uncategorised spending, so it will fall as it is filled in.' : ''}</p>`;
+    `</table></div></details>` + (rows.some(r => r.flag) ? `<p class="small mute" style="margin:6px 2px 0">* Month still in progress, or with uncategorised spending, so it will fall as it is filled in.</p>` : '');
   return {html: h, bal};
+}
+
+function lineChartHTML(rows){
+  const W = 340, H = 190, L = 44, R = 12, T = 12, B = 26, pw = W - L - R, ph = H - T - B;
+  const vals = rows.flatMap(r => [r.balS, r.balV, 0]);
+  const hi = niceMax(Math.max(...vals)), lo = Math.min(0, ...vals) < 0 ? -niceMax(-Math.min(...vals)) : 0;
+  const x = i => L + (rows.length === 1 ? pw / 2 : i / (rows.length - 1) * pw), y = v => T + (hi - v) / (hi - lo) * ph;
+  const lab = v => { const d = Math.abs(v) / 100, t = d >= 1000 ? (Math.round(d / 100) / 10) + 'k' : String(Math.round(d)); return (v < 0 ? '−$' : '$') + t; };
+  const ticks = [lo, (lo + hi) / 2, hi].filter((v, i, a) => i === 0 || v !== a[i - 1]);
+  const grid = ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="lg"/><text x="${L - 6}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end" class="la">${lab(v)}</text>`).join('');
+  const zero = lo < 0 ? `<line x1="${L}" x2="${W - R}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" class="lz"/>` : '';
+  const step = Math.ceil(rows.length / 6);
+  const xl = rows.map((r, i) => (i % step === 0 || i === rows.length - 1) ? `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="la">${BL.MON[+r.m.slice(5) - 1].slice(0, 3)}${rows.length > 6 || r.m.slice(5) === '01' ? " '" + r.m.slice(2, 4) : ''}</text>` : '').join('');
+  const line = (key, col) => (rows.length > 1 ? `<polyline fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${rows.map((r, i) => x(i).toFixed(1) + ',' + y(r[key]).toFixed(1)).join(' ')}"/>` : '') +
+    rows.map((r, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(r[key]).toFixed(1)}" r="${rows.length > 12 ? 2.5 : 4}" fill="${col}" class="ld"><title>${key === 'balS' ? 'Sarthak' : 'Vidhi'} · ${BL.monthLabel(r.m)}: ${r[key] < 0 ? '−' : ''}${$0(Math.abs(r[key]))}</title></circle>`).join('');
+  return `<div class="lcwrap"><div class="legend" style="margin:0 0 4px"><span><i style="background:var(--p1)"></i>Sarthak</span><span><i style="background:var(--p2)"></i>Vidhi</span></div>` +
+    `<svg class="lc" viewBox="0 0 ${W} ${H}" role="img" aria-label="Total saved over time for Sarthak and Vidhi">${grid}${zero}${xl}${line('balV', 'var(--p2)')}${line('balS', 'var(--p1)')}</svg></div>`;
 }
 
 /* ----- pie charts ----- */
