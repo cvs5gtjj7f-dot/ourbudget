@@ -207,6 +207,15 @@ tr[data-a]{cursor:pointer} tr.sel td{background:var(--track);font-weight:600}
 @keyframes lgB{0%,100%{transform:translateY(-5px)}50%{transform:translateY(5px)}}
 @keyframes lgC{0%,100%{opacity:.45}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.loader *{animation:none!important}}
+.info{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left:3px;vertical-align:middle;border-radius:50%;color:var(--mute);cursor:help;text-transform:none;letter-spacing:0;font-weight:400;flex:none}
+.info svg{width:16px;height:16px}.info:hover,.info:focus-visible{color:var(--ink);outline:none}
+#tipbubble{position:fixed;z-index:30;display:none;max-width:280px;padding:10px 13px;border-radius:14px;background:#fff;color:#000;font-size:13px;line-height:1.4;font-weight:500;text-transform:none;letter-spacing:0;box-shadow:0 8px 28px rgba(0,0,0,.5);pointer-events:none}
+.sb b{color:var(--ink);font-weight:700}.sb .bd{color:var(--mute);font-weight:400}
+.secr .sb b{color:var(--ink)}
+.hero2 .num{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 8px;font-size:54px}
+.hero2 .num .bd2{font-size:28px;color:var(--mute);font-weight:300;letter-spacing:-.01em}
+.cap .camt{white-space:nowrap}.cap .camt .sb b{font-size:.86em}.cap .camt .bd{font-size:11px;color:var(--mute);font-weight:400;letter-spacing:0}
+.tile .ta .bd{font-size:15px;color:var(--mute);font-weight:400;letter-spacing:0}
 .settled{color:var(--ok)}
 .panel{padding:14px 0;border-top:1px solid var(--line)} .panel:first-of-type{border-top:none;padding-top:2px}
 .ptitle{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap} .ptitle b{font-size:16px}
@@ -555,6 +564,8 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 const fmt0 = new Intl.NumberFormat('en-AU', {style: 'currency', currency: 'AUD', maximumFractionDigits: 0});
 const fmt2 = new Intl.NumberFormat('en-AU', {style: 'currency', currency: 'AUD'});
 const $0 = c => fmt0.format(c / 100), $2 = c => fmt2.format(c / 100);
+const info = t => `<span class="info" tabindex="0" role="button" aria-label="More information" data-info="${esc(t)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 11v5.2"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg></span>`;
+const sbHTML = (spent, budget) => `<span class="sb"><b>${$0(spent)}</b><span class="bd"> / ${$0(budget)}</span></span>`;
 const dayLabel = dt => (+dt.slice(8, 10)) + ' ' + BL.MON[+dt.slice(5, 7) - 1];
 
 let toastTimer;
@@ -741,7 +752,7 @@ function lineHTML(l, k, chips){
   const status = l.budgeted
     ? (left >= 0 ? `<span class="rleft ok">${$0(left)} left</span>` : `<span class="rleft bad">${$0(-left)} over</span>`)
     : `<span class="rleft">${$0(l.spent)}</span>`;
-  const sub = l.budgeted ? `${$0(l.spent)} of ${$0(l.budget)}` : `${l.txs.length} transaction${l.txs.length === 1 ? '' : 's'}`;
+  const sub = l.budgeted ? sbHTML(l.spent, l.budget) : `${l.txs.length} transaction${l.txs.length === 1 ? '' : 's'}`;
   const track = l.budgeted ? `<div class="track"><i class="${barClass(pct)}" style="width:${Math.min(100, Math.round(pct * 100))}%"></i></div>` : '';
   const isOpen = !!S.open[k];
   return `<div class="row" data-a="toggle" data-k="${esc(k)}"><div class="rtop"><span class="rname">${esc(l.name)}</span>${status}</div>${track}<div class="rsub">${sub}</div></div>` +
@@ -753,15 +764,15 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const barHTML = (spent, budget) => { const pct = pctOf(spent, budget); return `<div class="track"><i class="${barClass(pct)}" style="width:${Math.min(100, Math.round(pct * 100))}%"></i></div>`; };
 const leftHTML = (budget, spent) => budget - spent >= 0 ? `<span class="ok">${$0(budget - spent)} left</span>` : `<span class="bad">${$0(spent - budget)} over</span>`;
 const panelHTML = (title, spent, budget, extra) =>
-  `<div class="panel"><div class="ptitle"><b>${esc(title)}</b><span class="mute small">${$0(spent)} of ${$0(budget)} · ${leftHTML(budget, spent)}</span></div>${barHTML(spent, budget)}${extra || ''}</div>`;
+  `<div class="panel"><div class="ptitle"><b>${esc(title)}</b><span class="mute small">${sbHTML(spent, budget)} · ${leftHTML(budget, spent)}</span></div>${barHTML(spent, budget)}${extra || ''}</div>`;
 
 /* ----- collapsible sections ----- */
 let secIds = [];
-function secHead(id, title, right){
+function secHead(id, title, right, infoText){
   const c = !!S.collapsed[id]; secIds.push(id);
-  return `<button class="sechead" data-a="sec" data-id="${esc(id)}" aria-expanded="${c ? 'false' : 'true'}"><span class="chev" aria-hidden="true">${c ? '▸' : '▾'}</span><b>${esc(title)}</b><span class="secr">${right || ''}</span></button>`;
+  return `<button class="sechead" data-a="sec" data-id="${esc(id)}" aria-expanded="${c ? 'false' : 'true'}"><span class="chev" aria-hidden="true">${c ? '▸' : '▾'}</span><b>${esc(title)}${infoText ? info(infoText) : ''}</b><span class="secr">${right || ''}</span></button>`;
 }
-const secHTML = (id, title, right, body) => `<div class="sec">${secHead(id, title, right)}${S.collapsed[id] ? '' : body}</div>`;
+const secHTML = (id, title, right, body, infoText) => `<div class="sec">${secHead(id, title, right, infoText)}${S.collapsed[id] ? '' : body}</div>`;
 
 /* ----- model shared by the view and the click handlers ----- */
 function model(){
@@ -822,13 +833,12 @@ function paidSectionHTML(st, who){
 }
 function unsetSectionHTML(st){
   const items = unsetItems(st); if (!items.length) return '';
-  const body = `<p class="small mute" style="margin:0 2px 8px">Either of you can choose who paid. They only count towards “who owes whom” once a payer is set.</p>` +
-    `<div class="me"><button class="btn sm" data-a="bulk" data-v="Sarthak">All paid by Sarthak</button><button class="btn sm" data-a="bulk" data-v="Vidhi">All paid by Vidhi</button></div>` +
+  const body = `<div class="me"><button class="btn sm" data-a="bulk" data-v="Sarthak">All paid by Sarthak</button><button class="btn sm" data-a="bulk" data-v="Vidhi">All paid by Vidhi</button></div>` +
     `<div class="list" style="margin-top:10px">` + items.map(t =>
       `<div class="unset"><div class="ut"><span class="d">${esc(dayLabel(t.dt))}</span><span>${esc(t.notes || t.merchant || '(no description)')} <span class="mute small">· ${esc(t._cat)}</span></span><span class="a">${$2(Math.abs(t.cents))}</span></div>` +
       `<div class="me"><button class="btn sm" data-a="setpayer" data-v="Sarthak" data-m="${esc(t.month)}" data-id="${esc(t.id)}">Sarthak paid</button><button class="btn sm" data-a="setpayer" data-v="Vidhi" data-m="${esc(t.month)}" data-id="${esc(t.id)}">Vidhi paid</button></div></div>`
     ).join('') + `</div>`;
-  return secHTML('paid-none', 'Payer not set', `${plural(items.length, 'item')} · ${$0(st.unknown)}`, body);
+  return secHTML('paid-none', 'Payer not set', `${plural(items.length, 'item')} · ${$0(st.unknown)}`, body, 'Either of you can choose who paid. They only count towards “who owes whom” once a payer is set.');
 }
 
 function catOptionsHTML(sum, ctx){
@@ -870,7 +880,7 @@ function savingsHTML(M, who){
     `<div class="l"><span class="mute">Personal spending</span><span>− ${$0(x.personal)}</span></div>` +
     `<div class="l"><span class="mute">Share of our spending</span><span>− ${$0(x.share)}</span></div></div>`; };
   let h = people.map(person).join('');
-  h += `<p class="small mute" style="margin:2px 2px 0">The balance keeps growing: each month adds income minus personal spending minus a ${st.pct}% / ${100 - st.pct}% share of our spending (whoever paid, so what one of you owes the other is already taken off). It runs from your first month to ${BL.monthLabel(sel)}.</p>`;
+  const tip = `The balance keeps growing: each month adds income minus personal spending minus a ${st.pct}% / ${100 - st.pct}% share of our spending (whoever paid, so what one of you owes the other is already taken off). It runs from your first month to ${BL.monthLabel(sel)}.` + (rows.some(r => r.flag) ? ' * means the month is still in progress or has uncategorised spending, so the figure will fall as it is filled in.' : '');
   if (sum.uncat.spent) h += `<div class="warnbox">⚠ ${$0(sum.uncat.spent)} is uncategorised and not deducted yet, so savings look higher than they are.</div>`;
   if (st.unknown) h += `<div class="warnbox" style="margin-top:6px">${$0(st.unknown)} of our spending has no payer set. It is still counted in each share.</div>`;
   const cols = people.map(w => w === 'Sarthak' ? 'S' : 'V');
@@ -878,8 +888,8 @@ function savingsHTML(M, who){
     `<details class="small" style="margin:8px 2px 0"><summary class="mute">View as table</summary><div class="list" style="margin-top:6px"><table><tr><th>Month</th>${people.map(w => `<th>${w}</th>`).join('')}</tr>` +
     [...rows].reverse().map(r => `<tr><td>${BL.monthLabel(r.m)}${r.flag}</td>` + cols.map(c => { const b = c === 'S' ? r.balS : r.balV, m = (c === 'S' ? r.x.Sarthak : r.x.Vidhi).saved;
       return `<td class="${b >= 0 ? 'ok' : 'bad'}">${f(b)}<br><small class="mute">${m >= 0 ? '+' : ''}${f(m)}</small></td>`; }).join('') + `</tr>`).join('') +
-    `</table></div></details>` + (rows.some(r => r.flag) ? `<p class="small mute" style="margin:6px 2px 0">* Month still in progress, or with uncategorised spending, so it will fall as it is filled in.</p>` : '');
-  return {html: h, bal};
+    `</table></div></details>`;
+  return {html: h, bal, info: tip};
 }
 
 function lineChartHTML(rows, people){
@@ -976,7 +986,7 @@ function navHTML(M, tools){
 const PCOL = {Together: 'var(--lav)', Sarthak: 'var(--mint)', Vidhi: 'var(--peach)'};
 function whoHTML(){
   const w = curWho();
-  return `<div class="who" role="tablist">` + [['Together', 'Together'], ['Sarthak', 'Sarthak'], ['Vidhi', 'Vidhi']].map(([v, l]) =>
+  return `<div class="who" role="tablist">` + [['Together', 'Ours'], ['Sarthak', 'Sarthak'], ['Vidhi', 'Vidhi']].map(([v, l]) =>
     `<button data-a="who" data-v="${v}" class="${w === v ? 'on' : ''}" role="tab" aria-selected="${w === v}"><i class="dot" style="background:${PCOL[v]}"></i>${l}</button>`).join('') + `</div>`;
 }
 
@@ -988,10 +998,10 @@ function monthNote(sel){
   return sel < cur ? 'month closed' : 'upcoming';
 }
 function heroHTML(M){
-  const {sum, sel, keys} = M, t = splitMoney(sum.spentTotal);
-  const label = S.view === 'ytd' ? `Spent ${BL.monthLabel(keys.length ? keys[0] : sel)} to ${BL.monthLabel(sel)}` : `Spent in ${BL.monthLabel(sel)}`;
-  return `<div class="hero2"><div class="lbl">${esc(label)}</div><div class="num"><span class="cur">$</span><span class="cnt" data-v="${t.d}">${t.d.toLocaleString('en-AU')}</span><span class="dec">.${t.ct}</span></div>` +
-    `<div class="sub">of ${$0(sum.budgetTotal)} budget · ${monthNote(sel)}${sum.uncat.spent ? ' · ' + $0(sum.uncat.spent) + ' still to sort' : ''}</div></div>`;
+  const {sum, st, sel, keys} = M, t = splitMoney(st.spent);
+  const label = S.view === 'ytd' ? `Our spending ${BL.monthLabel(keys.length ? keys[0] : sel)} to ${BL.monthLabel(sel)}` : `Our spending in ${BL.monthLabel(sel)}`;
+  return `<div class="hero2"><div class="lbl">${esc(label)}</div><div class="num"><span><span class="cur">$</span><span class="cnt" data-v="${t.d}">${t.d.toLocaleString('en-AU')}</span><span class="dec">.${t.ct}</span></span><span class="bd2">/ ${$0(st.budget)}</span></div>` +
+    `<div class="sub">${leftHTML(st.budget, st.spent)} · ${monthNote(sel)}${sum.uncat.spent ? ' · ' + $0(sum.uncat.spent) + ' still to sort' : ''}</div></div>`;
 }
 function capsHTML(M){
   const {sum, st} = M, pv = BL.personal(sum, 'Vidhi'), ps = BL.personal(sum, 'Sarthak'), w = curWho();
@@ -999,8 +1009,8 @@ function capsHTML(M){
   return `<div class="caps">` + items.map(([v, label, spent, budget]) => {
     const pct = pctOf(spent, budget), over = spent > budget;
     const status = over ? `⚠ ${$0(spent - budget)} over` : `${$0(budget - spent)} left`;
-    return `<button class="cap${w === v ? ' on' : ''}" data-a="who" data-v="${v}" aria-label="${esc(label)}: ${$0(spent)} of ${$0(budget)}"><span class="clab"><i style="background:${PCOL[v]}"></i>${esc(label)}</span><span class="camt">${$0(spent)}</span>` +
-      `<span class="cbar"><i class="${over ? 'over' : ''}" style="width:${Math.min(100, Math.round(pct * 100))}%;background:${PCOL[v]}"></i></span><span class="cfoot">of ${$0(budget)}<br>${status}</span></button>`;
+    return `<button class="cap${w === v ? ' on' : ''}" data-a="who" data-v="${v}" aria-label="${esc(label)}: ${$0(spent)} spent of ${$0(budget)} budgeted"><span class="clab"><i style="background:${PCOL[v]}"></i>${esc(label)}</span><span class="camt">${sbHTML(spent, budget)}</span>` +
+      `<span class="cbar"><i class="${over ? 'over' : ''}" style="width:${Math.min(100, Math.round(pct * 100))}%;background:${PCOL[v]}"></i></span><span class="cfoot">${status}</span></button>`;
   }).join('') + `</div>`;
 }
 function owedText(M){
@@ -1082,10 +1092,10 @@ function summaryTab(M){
   let h = whoHTML();
   const svr = savingsHTML(M, w);
   const right = w === 'Together' ? `S ${fm(svr.bal.Sarthak)} · V ${fm(svr.bal.Vidhi)}` : fm(svr.bal[w]);
-  h += secHTML('savings', w === 'Together' ? 'Savings buckets' : w + "'s savings bucket", right, svr.html).replace('class="sec"', 'class="sec" style="margin-top:6px"');
+  h += secHTML('savings', w === 'Together' ? 'Savings buckets' : w + "'s savings bucket", right, svr.html, svr.info).replace('class="sec"', 'class="sec" style="margin-top:6px"');
   if (w === 'Together'){
-    h += secHTML('sum-ours', 'Our spending', `${$0(st.spent)} of ${$0(st.budget)} · ${leftHTML(st.budget, st.spent)}`, barHTML(st.spent, st.budget) + settleHTML(st, M, true));
-    h += secHTML('pie-Shared', 'Our spending split', $0(st.spent), pieHTML(sum.groups.find(g => g.name === 'Shared').lines.concat(sum.unbudgeted.filter(l => l.group === 'Shared'))));
+    h += secHTML('sum-ours', 'Our spending', `${sbHTML(st.spent, st.budget)} · ${leftHTML(st.budget, st.spent)}`, barHTML(st.spent, st.budget) + settleHTML(st, M, true));
+    h += secHTML('pie-Shared', 'Our spending split', sbHTML(st.spent, st.budget), pieHTML(sum.groups.find(g => g.name === 'Shared').lines.concat(sum.unbudgeted.filter(l => l.group === 'Shared'))));
     h += paidSectionHTML(st, 'Sarthak') + paidSectionHTML(st, 'Vidhi') + unsetSectionHTML(st);
     if (sum.income.txs.length)
       h += secHTML('income', 'Money in', $0(sum.income.total), `<div class="list">${lineHTML({name: 'Salary, refunds and other income', budgeted: false, spent: sum.income.total, budget: 0, txs: sum.income.txs}, 'income')}</div>`);
@@ -1094,15 +1104,14 @@ function summaryTab(M){
       [...list].reverse().map(m => {
         const spent = BL.txsFor(S.months, [m]).filter(t => t.cents < 0).reduce((a, t) => a - t.cents, 0), d = mb - spent;
         return `<tr data-a="jump" data-m="${m}" class="${m === sel ? 'sel' : ''}"><td>${BL.monthLabel(m)}</td><td>${$0(spent)}</td><td>${$0(mb)}</td><td class="${d >= 0 ? 'ok' : 'bad'}">${d >= 0 ? '' : '−'}${$0(Math.abs(d))}</td></tr>`;
-      }).join('') + `</table></div>` +
-      `<p class="small mute" style="margin:8px 2px 0">Weekly, quarterly and yearly budgets are spread evenly per month (a yearly $1,100 is $92 a month). Use “Year to date” to see lumpy bills such as council rates.</p>`);
+      }).join('') + `</table></div>`, 'Weekly, quarterly and yearly budgets are spread evenly per month (a yearly $1,100 is $92 a month). Use “Year to date” to see lumpy bills such as council rates.');
   } else {
     const p = w === 'Sarthak' ? ps : pv;
-    h += secHTML('sum-' + w, w + "'s personal spending", `${$0(p.spent)} of ${$0(p.budget)} · ${leftHTML(p.budget, p.spent)}`,
-      barHTML(p.spent, p.budget) + (p.extra ? `<div class="small mute" style="margin-top:6px">Includes ${$0(p.extra)} in categories with no budget line.</div>` : '') +
-      `<div class="small mute" style="margin-top:8px">Your share of our spending this period: ${$0(w === 'Sarthak' ? st.fairS : st.fairV)} (${w === 'Sarthak' ? st.pct : 100 - st.pct}%).</div>`);
+    h += secHTML('sum-' + w, w + "'s personal spending", `${sbHTML(p.spent, p.budget)} · ${leftHTML(p.budget, p.spent)}`,
+      barHTML(p.spent, p.budget) +
+      `<div class="small mute" style="margin-top:8px">Your share of our spending this period: ${$0(w === 'Sarthak' ? st.fairS : st.fairV)} (${w === 'Sarthak' ? st.pct : 100 - st.pct}%).</div>`, p.extra ? `Includes ${$0(p.extra)} in categories with no budget line.` : '');
     const g = sum.groups.find(x => x.name === w), ls = (g ? g.lines : []).concat(sum.unbudgeted.filter(l => l.group === w));
-    h += secHTML('pie-' + w, w + "'s personal split", $0(p.spent), pieHTML(stripP(w, ls)));
+    h += secHTML('pie-' + w, w + "'s personal split", sbHTML(p.spent, p.budget), pieHTML(stripP(w, ls)));
     h += paidSectionHTML(st, w) + unsetSectionHTML(st);
   }
   return h;
@@ -1110,13 +1119,13 @@ function summaryTab(M){
 
 function tileHTML(l, k, chips){
   const left = l.budget - l.spent, pct = pctOf(l.spent, l.budget), over = l.budgeted && l.spent > l.budget, near = l.budgeted && !over && pct >= .85;
-  const sub = l.budgeted ? `of ${$0(l.budget)}` : plural(l.txs.length, 'item');
+  const sub = plural(l.txs.length, 'item');
   const prog = l.budgeted ? `<div class="tp"><i class="${barClass(pct)}" style="width:${Math.min(100, Math.round(pct * 100))}%"></i></div><div class="tl ${over ? 'bad' : 'ok'}">${over ? $0(-left) + ' over' : $0(left) + ' left'}</div>` : `<div class="tp"></div><div class="tl mute">Not budgeted</div>`;
   const name = (l.group === 'Shared' ? l.name : l.name.replace(/^(Sarthak|Vidhi)['’]s\s+/i, ''));
   const hay = (l.name + ' ' + l.txs.map(t => (t.notes || '') + ' ' + (t.merchant || '')).join(' ')).toLowerCase();
   const nm = l.name.toLowerCase();
   const isOpen = !!S.open[k];
-  return `<div class="tile" data-a="toggle" data-k="${esc(k)}" data-n="${esc(nm)}" data-s="${esc(hay)}" data-over="${over ? 1 : 0}" data-near="${near ? 1 : 0}"><span class="tn">${esc(name)}</span><span class="ta">${$0(l.spent)}</span><span class="ts">${sub}</span>${prog}</div>` +
+  return `<div class="tile" data-a="toggle" data-k="${esc(k)}" data-n="${esc(nm)}" data-s="${esc(hay)}" data-over="${over ? 1 : 0}" data-near="${near ? 1 : 0}"><span class="tn">${esc(name)}</span><span class="ta">${l.budgeted ? sbHTML(l.spent, l.budget) : $0(l.spent)}</span>${l.budgeted ? '' : `<span class="ts">${sub}</span>`}${prog}</div>` +
     `<div class="txs${isOpen ? ' open' : ''}" data-for="${esc(k)}">${txListHTML(l.txs, chips)}</div>`;
 }
 function applyFilter(){
@@ -1138,26 +1147,24 @@ function spendingTab(M){
   let h = whoHTML() +
     `<div class="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search categories or items" value="${esc(S.q || '')}" autocomplete="off"></div>` +
     `<div class="fchips">` + [['all', 'All'], ['over', 'Over budget'], ['near', 'Nearly there']].map(([v, l]) => `<button class="fchip${(S.chip || 'all') === v ? ' on' : ''}" data-a="chip" data-v="${v}">${l}</button>`).join('') + `</div>`;
-  if (g) h += secHTML('cat-' + grp, LABEL[grp] || grp, `${$0(g.spent)} of ${$0(g.budget)}`, `<div class="tiles">${g.lines.map(l => tileHTML(l, grp + '|' + l.name, grp === 'Shared')).join('')}</div>`);
+  if (g) h += secHTML('cat-' + grp, LABEL[grp] || grp, sbHTML(g.spent, g.budget), `<div class="tiles">${g.lines.map(l => tileHTML(l, grp + '|' + l.name, grp === 'Shared')).join('')}</div>`);
   if (ub.length) h += secHTML('unbudgeted-' + grp, 'Not in your budget', $0(ub.reduce((a, l) => a + l.spent, 0)),
-      `<div class="tiles">${ub.map(l => tileHTML(l, 'ub|' + l.name, l.group === 'Shared')).join('')}</div>` +
-      `<p class="small mute" style="margin:8px 2px 0">These categories are in your CSV but have no budget line. Add one in Settings to track them.</p>`);
+      `<div class="tiles">${ub.map(l => tileHTML(l, 'ub|' + l.name, l.group === 'Shared')).join('')}</div>`, 'These categories are in your CSV but have no budget line. Add one in Settings to track them.');
   return h;
 }
 
 function uncatTab(M){
   const n = M.sum.uncat.txs.length;
   if (!n) return `<div class="card" style="margin-top:14px"><b>Nothing to sort.</b><p class="mute" style="margin:6px 0 0">Every transaction in this period has a category.</p></div>`;
-  return `<h2 style="margin-top:6px">To sort</h2><div class="small mute" style="margin:0 2px 10px">${plural(n, 'item')} · ${$0(M.sum.uncat.spent)}. Tap a suggestion, or choose another category.</div>` + uncatCards(M) +
-    `<p class="small mute" style="margin:8px 2px 0">For repeat merchants, add a rule in Settings, e.g. <code>uber = Vidhi's Travel</code>, and they will be sorted automatically.</p>`;
+  return `<h2 style="margin-top:6px">To sort${info("Tap a suggestion, or choose another category from the list. For repeat merchants, add a rule in Settings, e.g. uber = Vidhi's Travel, and they will be sorted automatically.")}</h2><div class="small mute" style="margin:0 2px 10px">${plural(n, 'item')} · ${$0(M.sum.uncat.spent)}</div>` + uncatCards(M);
 }
 
 function mainHTML(){
   secIds = [];
   const M = model(), list = M.list;
   let h = `<div class="wrap"><header>${logoHTML()}${plusBtn()}</header>`;
-  if (DEMO) h += `<div class="banner">Demo mode: your data stays on this device only. Add your Firebase details to share it with Vidhi.</div>`;
-  if (S.tab === 'summary' && !ME) h += `<div class="card" style="margin:8px 0"><b>Who are you?</b><div class="small mute">${DEMO ? 'Uploads from this phone are recorded as paid by you.' : 'Uploads are recorded as paid by you. This is saved to your login, so it follows you to any device.'}</div><div class="me"><button class="btn primary" data-a="me" data-v="Sarthak">I’m Sarthak</button><button class="btn primary" data-a="me" data-v="Vidhi">I’m Vidhi</button></div></div>`;
+  if (DEMO) h += `<div class="banner">Demo mode${info('Your data stays on this device only. Add your Firebase details to share it with Vidhi.')}</div>`;
+  if (S.tab === 'summary' && !ME) h += `<div class="card" style="margin:8px 0"><b>Who are you?${info(DEMO ? 'Uploads from this phone are recorded as paid by you.' : 'Uploads are recorded as paid by you. This is saved to your login, so it follows you to any device.')}</b><div class="me"><button class="btn primary" data-a="me" data-v="Sarthak">I’m Sarthak</button><button class="btn primary" data-a="me" data-v="Vidhi">I’m Vidhi</button></div></div>`;
   if (!list.length){
     return h + `<div class="card" style="margin-top:14px"><b>No transactions yet.</b><p class="mute" style="margin:6px 0 0">Tap the + at the top right and choose the export from your transactions app. You can pick more than one file.</p></div></div>`;
   }
@@ -1182,7 +1189,7 @@ function settingsRowHTML(it){
 function clearHTML(){
   const list = BL.monthList(S.months), years = [...new Set(list.map(m => m.slice(0, 4)))];
   if (!list.length) return '';
-  return `<h2>Clear transactions</h2><p class="small mute" style="margin:0 0 6px">Removes the saved transactions (and the “settled” mark) so you can upload them again. This cannot be undone.</p>` +
+  return `<h2>Clear transactions${info('Removes the saved transactions (and the “settled” mark) so you can upload them again. This cannot be undone.')}</h2>` +
     `<div class="clr"><select id="clrMonth">${list.slice().reverse().map(m => `<option value="${m}">${BL.monthLabel(m)}</option>`).join('')}</select><button class="btn danger" data-a="clrm">Clear month…</button></div>` +
     `<div class="clr"><select id="clrYear">${years.slice().reverse().map(y => `<option value="${y}">${y}</option>`).join('')}</select><button class="btn danger" data-a="clry">Clear year…</button></div>`;
 }
@@ -1190,11 +1197,11 @@ function settingsHTML(){
   return `<div class="wrap"><header><h1>Settings</h1>${plusBtn()}</header>` +
     `<h2>Budget categories</h2><div id="rows">${S.config.items.map(settingsRowHTML).join('')}</div>` +
     `<button class="btn block" data-a="addrow">+ Add a category</button>` +
-    `<h2>Splitting our spending</h2><div class="field"><label class="small mute">Sarthak’s share of “Our spending” (%). 50 means an equal split; Vidhi covers the rest.</label><input id="split" type="number" inputmode="decimal" min="0" max="100" step="1" value="${esc(S.config.split != null ? S.config.split : 50)}"></div>` +
+    `<h2>Splitting our spending</h2><div class="field"><label class="small mute">Sarthak’s share of “Our spending” (%)${info('50 means an equal split; Vidhi covers the rest.')}</label><input id="split" type="number" inputmode="decimal" min="0" max="100" step="1" value="${esc(S.config.split != null ? S.config.split : 50)}"></div>` +
     `<h2>Income per month</h2><div class="field"><label class="small mute">Sarthak ($ per month)</label><input id="inc-S" type="number" inputmode="decimal" min="0" step="1" value="${esc((S.config.income || BL.DEFAULT_INCOME).Sarthak)}">` +
     `<label class="small mute">Vidhi ($ per month)</label><input id="inc-V" type="number" inputmode="decimal" min="0" step="1" value="${esc((S.config.income || BL.DEFAULT_INCOME).Vidhi)}"></div>` +
-    `<h2>${DEMO ? 'This phone' : 'Your login'}</h2><div class="small mute">${DEMO ? 'Uploads from this phone' : 'Uploads from ' + esc((S.user && S.user.email) || 'your login') + ' on any device'} count as paid by <b>${esc(ME || 'nobody yet')}</b>.</div><div class="me"><button class="btn${ME === 'Sarthak' ? ' primary' : ''}" data-a="me" data-v="Sarthak">I’m Sarthak</button><button class="btn${ME === 'Vidhi' ? ' primary' : ''}" data-a="me" data-v="Vidhi">I’m Vidhi</button></div>` +
-    `<h2>Rules</h2><p class="small mute" style="margin:0 0 6px">One per line. <code>keyword = Category</code> sorts rows that have no category by their note or merchant. <code>!keyword = Category</code> overrides the category on every row. Lines starting with # are notes. The first match wins, so put specific words first (“uber eats” before “uber”).</p>` +
+    `<h2>${DEMO ? 'This phone' : 'Your login'}${info((DEMO ? 'Uploads from this phone' : 'Uploads from ' + ((S.user && S.user.email) || 'your login') + ' on any device') + ' count as paid by ' + (ME || 'nobody yet') + '.')}</h2><div class="me"><button class="btn${ME === 'Sarthak' ? ' primary' : ''}" data-a="me" data-v="Sarthak">I’m Sarthak</button><button class="btn${ME === 'Vidhi' ? ' primary' : ''}" data-a="me" data-v="Vidhi">I’m Vidhi</button></div>` +
+    `<h2>Rules${info('One per line. keyword = Category sorts rows that have no category by their note or merchant. !keyword = Category overrides the category on every row. Lines starting with # are notes. The first match wins, so put specific words first (“uber eats” before “uber”).')}</h2>` +
     `<textarea id="rules" spellcheck="false">${esc(S.config.rules)}</textarea>` +
     `<button class="btn primary block" data-a="savecfg" style="margin-top:12px">Save</button>` + clearHTML() +
     (DEMO ? `<button class="ghost" data-a="clear" style="margin-top:18px">Clear demo data on this device</button>` : `<h2>Account</h2><div class="small mute">Signed in as ${esc((S.user && S.user.email) || '')}.</div><button class="btn block" data-a="signout" style="margin-top:8px">Sign out</button>`) + `</div>`;
@@ -1245,7 +1252,28 @@ function readSettings(){
   return {items, rules: document.getElementById('rules').value, split: Number.isFinite(sp) ? Math.min(100, Math.max(0, sp)) : 50, income: {Sarthak: iv('inc-S'), Vidhi: iv('inc-V')}};
 }
 
+let tipEl = null;
+function hideTip(){ const b = document.getElementById('tipbubble'); if (b) b.style.display = 'none'; tipEl = null; }
+function showTip(el){
+  let b = document.getElementById('tipbubble');
+  if (!b){ b = document.createElement('div'); b.id = 'tipbubble'; b.setAttribute('role', 'tooltip'); document.body.appendChild(b); }
+  b.textContent = el.dataset.info; b.style.display = 'block'; b.style.left = '0px'; b.style.top = '0px';
+  const r = el.getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight;
+  let top = r.bottom + 8; if (top + h > innerHeight - 8) top = Math.max(8, r.top - h - 8);
+  b.style.left = Math.min(Math.max(10, r.left + r.width / 2 - w / 2), innerWidth - w - 10) + 'px'; b.style.top = top + 'px';
+  tipEl = el;
+}
+const canHover = () => window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
+document.addEventListener('mouseover', e => { const i = e.target.closest && e.target.closest('.info'); if (i && canHover()) showTip(i); });
+document.addEventListener('mouseout', e => { const i = e.target.closest && e.target.closest('.info'); if (i && canHover()) hideTip(); });
+document.addEventListener('focusin', e => { const i = e.target.closest && e.target.closest('.info'); if (i && canHover()) showTip(i); });
+document.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('.info') && canHover()) hideTip(); });
+window.addEventListener('scroll', hideTip, {passive: true});
+
 document.addEventListener('click', async e => {
+  const inf = e.target.closest('.info');
+  if (inf){ e.preventDefault(); e.stopPropagation(); if (tipEl === inf && !canHover()) hideTip(); else showTip(inf); return; }
+  hideTip();
   const el = e.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a, list = BL.monthList(S.months), i = list.indexOf(S.sel);
   if (a === 'prev' && i > 0){ S.sel = list[i - 1]; render(); }
