@@ -520,7 +520,39 @@ const BL = (() => {
   const monthLabel = m => MON[+m.slice(5) - 1] + ' ' + m.slice(0, 4);
   const monthlyBudgetCents = items => Math.round(items.reduce((a, it) => a + monthly(it) * 100, 0));
 
-  return {DEFAULT_ITEMS, DEFAULT_RULES, GROUP_ORDER, MON, normCat, key, isUncat, monthly, parseCSV, parseDate, parseAmount,
+  // Home loan with an offset account. Interest accrues every day on (balance - offset) at rate/365, is added to the
+  // loan on the last day of each month, and repayments come out every 14 days (first one 14 days after the start).
+  // pre[month] = Sarthak's saving that month BEFORE loan costs; the offset grows by that minus the month's repayments.
+  function loanSim(L, pre, S0, firstData, lastData, todayISO){
+    const P = +L.amount || 0, rate = (+L.rate || 0) / 100, years = Math.max(1, Math.round(+L.years || 30));
+    const [sy, sm] = String(L.start || '2024-04').split('-').map(Number);
+    const r26 = rate / 26, n = years * 26;
+    const calc = P <= 0 ? 0 : r26 > 0 ? P * r26 / (1 - Math.pow(1 + r26, -n)) : P / n;
+    const R = +L.repay > 0 ? +L.repay : calc;
+    const t0 = Date.UTC(sy, sm - 1, 1), days = Math.round((Date.UTC(sy + years, sm - 1, 1) - t0) / 864e5);
+    const tdy = Date.parse(todayISO + 'T00:00:00Z');
+    let bal = P, off = Math.max(0, +L.offset || 0), accrued = 0, mInt = 0, mRep = 0, cross = null, now = null, offData = null;
+    const months = {}, series = [];
+    for (let i = 0; i < days && bal > 0.005; i++){
+      const t = t0 + i * 864e5, d = new Date(t), mk = d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1);
+      if (i > 0 && i % 14 === 0){ const pay = Math.min(R, bal); bal -= pay; mRep += pay; }
+      accrued += Math.max(0, bal - off) * rate / 365;
+      if (cross === null && bal <= off + 0.005) cross = {t, m: mk};
+      if (now === null && t >= tdy) now = {bal, off, perDay: Math.max(0, bal - off) * rate / 365, m: mk};
+      if (new Date(t + 864e5).getUTCDate() === 1){
+        bal += accrued; mInt += accrued; accrued = 0;
+        months[mk] = {interest: mInt, repay: mRep};
+        const add = mk < firstData ? 0 : (pre[mk] != null ? pre[mk] : S0);
+        if (mk >= firstData) off = Math.max(0, off + add - mRep);
+        if (mk === lastData) offData = off;
+        series.push({m: mk, bal, off});
+        mInt = 0; mRep = 0;
+      }
+    }
+    return {R, calc, months, series, cross, now, offData, rate, end: days};
+  }
+
+  return {loanSim, DEFAULT_ITEMS, DEFAULT_RULES, GROUP_ORDER, MON, normCat, key, isUncat, monthly, parseCSV, parseDate, parseAmount,
           parseTransactions, planImport, normPayer, prevMonthKey, settlement, personal, parseRules, buildContext, resolve, summarise, monthList, txsFor, period,
           monthLabel, monthlyBudgetCents, DEFAULT_INCOME, savings};
 })();
@@ -621,7 +653,7 @@ async function makeFirebaseStore(){
       S.months = m; pickMonth(); resolveTx(); refresh();
     }, fail));
     unsubs.push(onSnapshot(doc(db, 'budget', 'config'), snap => {
-      if (snap.exists()){ const d = snap.data(); S.config = {items: d.items || BL.DEFAULT_ITEMS, rules: d.rules != null ? d.rules : BL.DEFAULT_RULES, split: d.split != null ? d.split : 50, income: {...BL.DEFAULT_INCOME, ...(d.income || {})}}; }
+      if (snap.exists()){ const d = snap.data(); S.config = {items: d.items || BL.DEFAULT_ITEMS, rules: d.rules != null ? d.rules : BL.DEFAULT_RULES, split: d.split != null ? d.split : 50, income: {...BL.DEFAULT_INCOME, ...(d.income || {})}, loan: d.loan || null}; }
       refresh();
     }, fail));
     // Who you are and which sections you folded away follow your login, not the device.
@@ -696,7 +728,7 @@ async function makeFirebaseStore(){
       if (Object.keys(entries).length) await setDoc(doc(db, 'budget', 'settlements'), {entries}, {merge: true});
     },
     async setSettled(month, rec){ await setDoc(doc(db, 'budget', 'settlements'), {entries: {[month]: rec ? rec : deleteField()}}, {merge: true}); },
-    async saveConfig(cfg){ await setDoc(doc(db, 'budget', 'config'), {items: cfg.items, rules: cfg.rules, split: cfg.split, income: cfg.income, updatedBy: who(), updated: serverTimestamp()}); },
+    async saveConfig(cfg){ await setDoc(doc(db, 'budget', 'config'), {items: cfg.items, rules: cfg.rules, split: cfg.split, income: cfg.income, loan: cfg.loan || null, updatedBy: who(), updated: serverTimestamp()}); },
     async signOut(){ await authM.signOut(auth); },
     who
   };
@@ -775,14 +807,46 @@ function secHead(id, title, right, infoText){
 const secHTML = (id, title, right, body, infoText) => `<div class="sec">${secHead(id, title, right, infoText)}${S.collapsed[id] ? '' : body}</div>`;
 
 /* ----- model shared by the view and the click handlers ----- */
-function model(){
-  const ctx = BL.buildContext(S.config), list = BL.monthList(S.months), sel = S.sel || BL.prevMonthKey();
-  const {keys, nMonths} = BL.period(list, sel, S.view);
-  const sum = BL.summarise(BL.txsFor(S.months, keys), nMonths, ctx);
-  const split = S.config.split != null ? S.config.split : 50;
-  return {ctx, list, sel, keys, nMonths, sum, split, st: BL.settlement(sum, split)};
+/* ----- home loan: feeds "Loan interest" and "Loan repayment" into Sarthak's spending ----- */
+const LOAN_DEFAULT = {amount: 290000, rate: 6.72, years: 30, start: '2024-04', offset: 130000, repay: '', saving: ''};
+const loanCfg = () => ({...LOAN_DEFAULT, ...(S.config.loan || {})});
+function loanPlan(){
+  const L = loanCfg(), list = BL.monthList(S.months), plain = BL.buildContext(S.config);
+  const inc = S.config.income || BL.DEFAULT_INCOME, split = S.config.split != null ? S.config.split : 50, cur = todayStr().slice(0, 7);
+  const pre = {};
+  for (const m of list){ const ms = BL.summarise(BL.txsFor(S.months, [m]), 1, plain); pre[m] = BL.savings(ms, BL.settlement(ms, split), inc, 1).Sarthak.saved / 100; }
+  const closed = list.filter(m => m < cur).slice(-3), basis = closed.length ? closed : list.slice(-3);
+  const auto = basis.length ? basis.reduce((a, m) => a + pre[m], 0) / basis.length : 0;
+  const manual = L.saving !== '' && L.saving != null && Number.isFinite(+L.saving);
+  const S0 = manual ? +L.saving : auto;
+  const sim = BL.loanSim(L, pre, S0, list[0] || '9999-99', list[list.length - 1] || '', todayStr());
+  const tx = {};
+  for (const m of list){
+    const r = sim.months[m]; if (!r || r.repay <= 0) continue;
+    const i = Math.round(r.interest * 100), pr = Math.max(0, Math.round(r.repay * 100) - i), dt = m + '-15';
+    tx[m] = [{id: 'loan-i-' + m, month: m, dt, cents: -i, cat: 'Loan interest', notes: 'Home loan interest charged this month', merchant: 'Home loan', by: 'Sarthak', synthetic: true},
+             {id: 'loan-r-' + m, month: m, dt, cents: -pr, cat: 'Loan repayment', notes: 'Fortnightly repayments less interest (reduces the loan)', merchant: 'Home loan', by: 'Sarthak', synthetic: true}];
+  }
+  return {L, sim, tx, S0, manual, auto, pre, list};
 }
-const monthNet = (m, M) => BL.settlement(BL.summarise(BL.txsFor(S.months, [m]), 1, M.ctx), M.split).net;
+const txsAll = (keys, plan) => BL.txsFor(S.months, keys).concat(keys.flatMap(m => plan.tx[m] || []));
+function ctxFor(keys, nMonths, plan){
+  let i = 0, r = 0; for (const m of keys) for (const t of (plan.tx[m] || [])){ if (t.cat === 'Loan interest') i += -t.cents; else r += -t.cents; }
+  const items = (S.config.items || []).concat(i + r > 0 ? [
+    {group: 'Sarthak', name: 'Loan interest', freq: 'monthly', amount: i / 100 / nMonths},
+    {group: 'Sarthak', name: 'Loan repayment', freq: 'monthly', amount: r / 100 / nMonths}] : []);
+  return BL.buildContext({...S.config, items});
+}
+function model(){
+  const list = BL.monthList(S.months), sel = S.sel || BL.prevMonthKey(), plan = loanPlan();
+  const {keys, nMonths} = BL.period(list, sel, S.view);
+  const ctx = ctxFor(keys, nMonths, plan);
+  const sum = BL.summarise(txsAll(keys, plan), nMonths, ctx);
+  const split = S.config.split != null ? S.config.split : 50;
+  return {ctx, list, sel, keys, nMonths, sum, split, plan, st: BL.settlement(sum, split)};
+}
+const monthSum = (m, M) => BL.summarise(txsAll([m], M.plan), 1, ctxFor([m], 1, M.plan));
+const monthNet = (m, M) => BL.settlement(monthSum(m, M), M.split).net;
 const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const oweText = n => (n > 0 ? 'Vidhi owes Sarthak ' : 'Sarthak owes Vidhi ') + $2(Math.abs(n));
 const unsetItems = st => st.paid[''].cats.flatMap(c => c.txs.map(t => ({...t, _cat: c.name}))).sort((a, b) => a.dt < b.dt ? 1 : -1);
@@ -859,13 +923,61 @@ function uncatBodyHTML(sum, ctx){
 
 /* ----- savings buckets ----- */
 const curWho = () => S.who || ME || 'Together';
+const D0 = v => $0(Math.round(v * 100)), D2 = v => $2(Math.round(v * 100));
+const f0 = n => (n < 0 ? '−' : '') + D0(Math.abs(n));
+const yrsMths = (a, b) => { let m = (b.getUTCFullYear() - a.getFullYear()) * 12 + b.getUTCMonth() - a.getMonth(); if (m < 0) m = 0; const y = Math.floor(m / 12); m %= 12; return (y ? plural(y, 'year') : '') + (y && m ? ' ' : '') + (m || !y ? plural(m, 'month') : ''); };
+function loanChartHTML(series, crossM){
+  const W = 340, H = 200, L = 46, R = 12, T = 12, B = 26, pw = W - L - R, ph = H - T - B;
+  const hi = niceMax(Math.max(...series.flatMap(r => [r.bal, r.off])) * 100), x = i => L + (series.length === 1 ? pw / 2 : i / (series.length - 1) * pw), y = v => T + (1 - v * 100 / hi) * ph;
+  const lab = v => '$' + (v >= 1000 ? Math.round(v / 1000) + 'k' : Math.round(v));
+  const ticks = [0, hi / 200, hi / 100];
+  const grid = ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="lg"/><text x="${L - 6}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end" class="la">${lab(v)}</text>`).join('');
+  const xl = series.map((r, i) => r.m.slice(5) === '01' && (+r.m.slice(2, 4)) % (series.length > 120 ? 4 : 2) === 0 ? `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="la">${r.m.slice(0, 4)}</text>` : '').join('');
+  const pl = (k, c) => `<polyline fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${series.map((r, i) => x(i).toFixed(1) + ',' + y(r[k]).toFixed(1)).join(' ')}"/>`;
+  const ci = crossM ? series.findIndex(r => r.m >= crossM) : -1;
+  const mark = ci >= 0 ? `<line x1="${x(ci).toFixed(1)}" x2="${x(ci).toFixed(1)}" y1="${T}" y2="${T + ph}" stroke="var(--yellow)" stroke-dasharray="3 3"/><circle cx="${x(ci).toFixed(1)}" cy="${y(series[ci].off).toFixed(1)}" r="4.5" fill="var(--yellow)"/>` : '';
+  return `<div class="lcwrap"><div class="legend" style="margin:0 0 4px"><span><i style="background:var(--p2)"></i>Loan balance</span><span><i style="background:var(--p1)"></i>Offset account</span>${ci >= 0 ? '<span><i style="background:var(--yellow)"></i>They meet</span>' : ''}</div>` +
+    `<svg class="lc" viewBox="0 0 ${W} ${H}" role="img" aria-label="Loan balance and offset balance over time">${grid}${xl}${pl('bal', 'var(--p2)')}${pl('off', 'var(--p1)')}${mark}</svg></div>`;
+}
+function loanTab(M){
+  const pl = M.plan, {L, sim, S0} = pl, now = sim.now || sim.series[sim.series.length - 1] || {bal: +L.amount, off: +L.offset, perDay: 0};
+  const D = new Date(), nowOff = sim.offData != null ? sim.offData : now.off;
+  const hasData = pl.list.length > 0 || pl.manual;
+  let head, sub;
+  if (sim.cross && sim.cross.t <= Date.now() && now.bal <= nowOff + 1){ head = 'Reached'; sub = 'The offset account now covers the whole loan.'; }
+  else if (sim.cross){
+    const c = new Date(sim.cross.t);
+    head = BL.monthLabel(sim.cross.m); sub = `in ${yrsMths(D, c)} · saving ${D0(S0)} a month before loan costs`;
+  } else { head = 'Not in the term'; sub = hasData ? 'At this saving pace the offset does not catch up before the loan ends.' : 'Upload some transactions, or set a monthly saving in Settings, to forecast this.'; }
+  let h = `<h2 style="margin:8px 0 0;text-align:center;color:var(--mute);font-size:13px;letter-spacing:.14em;text-transform:uppercase">Loan balance = offset balance${info('Your offset account starts at the offset amount in Settings and grows by all of Sarthak’s savings. Interest is worked out every day on the loan balance minus the offset, and added to the loan at the end of each month. The forecast assumes you keep saving what you have saved on average over the last three full months, before loan costs, and that you keep paying the fortnightly repayment.')}</h2>`;
+  h += `<div class="hero2" style="margin-top:4px"><div class="num" style="font-size:44px">${esc(head)}</div><div class="sub">${esc(sub)}</div></div>`;
+  const dayI = now.perDay;
+  const lines = [
+    ['Loan balance today', f0(now.bal)],
+    ['Offset balance', f0(nowOff), `${D0(+L.offset || 0)} to start + Sarthak’s savings`],
+    ['Interest-bearing amount', f0(Math.max(0, now.bal - nowOff)), 'loan minus offset'],
+    ['Interest per day', D2(dayI), `${(+L.rate || 0)}% a year on the amount above`],
+    ['Fortnightly repayment', D2(sim.R), (+L.repay > 0 ? 'set by you' : 'worked out from the loan, rate and term')]
+  ];
+  h += secHTML('loan-now', 'Where it stands', '', `<div class="sv">` + lines.map(l => `<div class="l"><span class="mute">${l[0]}${l[2] ? info(l[2]) : ''}</span><span><b>${l[1]}</b></span></div>`).join('') + `</div>`);
+  const endIdx = sim.cross ? sim.series.findIndex(r => r.m >= sim.cross.m) + 7 : sim.series.length;
+  const ser = sim.series.slice(0, Math.max(2, Math.min(sim.series.length, endIdx)));
+  if (ser.length > 1) h += secHTML('loan-chart', 'Loan vs offset', '', loanChartHTML(ser, sim.cross && sim.cross.m));
+  const yrs = {}; for (const r of sim.series) yrs[r.m.slice(0, 4)] = r;
+  const tr = Object.entries(yrs).filter(([y]) => y >= String(D.getFullYear()) || (sim.cross && y <= sim.cross.m.slice(0, 4))).filter(([y]) => !sim.cross || y <= String(+sim.cross.m.slice(0, 4) + 1)).slice(0, 25);
+  h += secHTML('loan-years', 'Year by year', '', `<div class="list"><table><tr><th>End of</th><th>Loan</th><th>Offset</th><th>Gap</th></tr>` + tr.map(([y, r]) => `<tr><td>${y}</td><td>${D0(r.bal)}</td><td>${D0(r.off)}</td><td class="${r.bal - r.off <= 0 ? 'ok' : ''}">${f0(r.bal - r.off)}</td></tr>`).join('') + `</table></div>`, 'Balances at 31 December. The gap is the part of the loan that still earns interest.');
+  const mrows = Object.entries(sim.months).filter(([m]) => pl.list.includes(m)).reverse();
+  if (mrows.length) h += secHTML('loan-months', 'Charged to Sarthak’s spending', '', `<div class="list"><table><tr><th>Month</th><th>Interest</th><th>Repayment</th></tr>` + mrows.map(([m, r]) => `<tr><td>${BL.monthLabel(m)}</td><td>${D0(r.interest)}</td><td>${D0(Math.max(0, r.repay - r.interest))}</td></tr>`).join('') + `</table></div>`, 'Interest charged plus the rest of the fortnightly repayments (the part that reduces the loan) add up to the cash that leaves each month. Both show under Sarthak’s spending as “Loan interest” and “Loan repayment”.');
+  return h;
+}
+
 function savingsHTML(M, who){
   who = who || 'Together';
   const {sum, st, nMonths, list, sel} = M, inc = S.config.income || BL.DEFAULT_INCOME;
   const cur = todayStr().slice(0, 7);
   let bS = 0, bV = 0;
   const rows = list.filter(m => m <= sel).map(m => {
-    const ms = BL.summarise(BL.txsFor(S.months, [m]), 1, M.ctx), mst = BL.settlement(ms, M.split), x = BL.savings(ms, mst, inc, 1);
+    const ms = monthSum(m, M), mst = BL.settlement(ms, M.split), x = BL.savings(ms, mst, inc, 1);
     bS += x.Sarthak.saved; bV += x.Vidhi.saved;
     return {m, x, balS: bS, balV: bV, flag: ms.uncat.spent > 0 || m === cur ? '*' : ''};
   });
@@ -963,6 +1075,7 @@ function tableHTML(lines){
 const TABS = [
   ['summary', 'Summary', '<path d="M12 3v9h9"/><path d="M20.5 15A9 9 0 1 1 9 3.5"/>'],
   ['spending', 'Spending', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
+  ['loan', 'Loan', '<path d="M3 11l9-8 9 8"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>'],
   ['uncat', 'Uncategorised', '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.2"/>'],
   ['settings', 'Settings', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>']
 ];
@@ -1100,10 +1213,9 @@ function summaryTab(M){
     h += paidSectionHTML(st, 'Sarthak') + paidSectionHTML(st, 'Vidhi') + unsetSectionHTML(st);
     if (sum.income.txs.length)
       h += secHTML('income', 'Money in', $0(sum.income.total), `<div class="list">${lineHTML({name: 'Salary, refunds and other income', budgeted: false, spent: sum.income.total, budget: 0, txs: sum.income.txs}, 'income')}</div>`);
-    const mb = BL.monthlyBudgetCents(ctx.items);
-    h += secHTML('months', 'All months', '', `<div class="list"><table><tr><th>Month</th><th>Spent</th><th>Budget</th><th>Diff</th></tr>` +
+        h += secHTML('months', 'All months', '', `<div class="list"><table><tr><th>Month</th><th>Spent</th><th>Budget</th><th>Diff</th></tr>` +
       [...list].reverse().map(m => {
-        const spent = BL.txsFor(S.months, [m]).filter(t => t.cents < 0).reduce((a, t) => a - t.cents, 0), d = mb - spent;
+        const spent = txsAll([m], M.plan).filter(t => t.cents < 0).reduce((a, t) => a - t.cents, 0), mb = BL.monthlyBudgetCents(ctxFor([m], 1, M.plan).items), d = mb - spent;
         return `<tr data-a="jump" data-m="${m}" class="${m === sel ? 'sel' : ''}"><td>${BL.monthLabel(m)}</td><td>${$0(spent)}</td><td>${$0(mb)}</td><td class="${d >= 0 ? 'ok' : 'bad'}">${d >= 0 ? '' : '−'}${$0(Math.abs(d))}</td></tr>`;
       }).join('') + `</table></div>`, 'Weekly, quarterly and yearly budgets are spread evenly per month (a yearly $1,100 is $92 a month). Use “Year to date” to see lumpy bills such as council rates.');
   } else {
@@ -1166,6 +1278,7 @@ function mainHTML(){
   let h = `<div class="wrap"><header>${logoHTML()}${plusBtn()}</header>`;
   if (DEMO) h += `<div class="banner">Demo mode${info('Your data stays on this device only. Add your Firebase details to share it with Vidhi.')}</div>`;
   if (S.tab === 'summary' && !ME) h += `<div class="card" style="margin:8px 0"><b>Who are you?${info(DEMO ? 'Uploads from this phone are recorded as paid by you.' : 'Uploads are recorded as paid by you. This is saved to your login, so it follows you to any device.')}</b><div class="me"><button class="btn primary" data-a="me" data-v="Sarthak">I’m Sarthak</button><button class="btn primary" data-a="me" data-v="Vidhi">I’m Vidhi</button></div></div>`;
+  if (S.tab === 'loan') return h + loanTab(M) + `</div>`;
   if (!list.length){
     return h + `<div class="card" style="margin-top:14px"><b>No transactions yet.</b><p class="mute" style="margin:6px 0 0">Tap the + at the top right and choose the export from your transactions app. You can pick more than one file.</p></div></div>`;
   }
@@ -1194,11 +1307,24 @@ function clearHTML(){
     `<div class="clr"><select id="clrMonth">${list.slice().reverse().map(m => `<option value="${m}">${BL.monthLabel(m)}</option>`).join('')}</select><button class="btn danger" data-a="clrm">Clear month…</button></div>` +
     `<div class="clr"><select id="clrYear">${years.slice().reverse().map(y => `<option value="${y}">${y}</option>`).join('')}</select><button class="btn danger" data-a="clry">Clear year…</button></div>`;
 }
+function loanSettingsHTML(){
+  const L = loanCfg(), fld = (id, label, val, extra, tip) => `<label class="small mute">${label}${tip ? info(tip) : ''}</label><input id="${id}" ${extra} value="${esc(val)}">`;
+  return `<h2>Home loan and offset${info('These feed the Loan tab. “Loan interest” and “Loan repayment” are added to Sarthak’s spending each month you have transactions for.')}</h2><div class="field">` +
+    fld('ln-amt', 'Loan amount ($)', L.amount, 'type="number" inputmode="decimal" min="0" step="1"') +
+    fld('ln-rate', 'Interest rate (% a year)', L.rate, 'type="number" inputmode="decimal" min="0" step="0.01"') +
+    fld('ln-yrs', 'Loan term (years)', L.years, 'type="number" inputmode="numeric" min="1" max="40" step="1"') +
+    fld('ln-start', 'Loan start month', L.start, 'type="month"') +
+    fld('ln-off', 'Offset amount at the start ($)', L.offset, 'type="number" inputmode="decimal" min="0" step="1"', 'What was in the offset account before your first month in this app. Sarthak’s savings are added on top of this.') +
+    fld('ln-rep', 'Fortnightly repayment ($, optional)', L.repay, 'type="number" inputmode="decimal" min="0" step="0.01" placeholder="calculated"', 'Leave blank to use the standard repayment for the loan amount, rate and term. Enter your real one if it is different.') +
+    fld('ln-sav', 'Monthly saving to forecast ($, optional)', L.saving, 'type="number" inputmode="decimal" step="1" placeholder="auto"', 'Sarthak’s saving per month before loan costs. Leave blank to use the average of the last three full months.') +
+    `</div>`;
+}
 function settingsHTML(){
   return `<div class="wrap"><header><h1>Settings</h1>${plusBtn()}</header>` +
     `<h2>Budget categories</h2><div id="rows">${S.config.items.map(settingsRowHTML).join('')}</div>` +
     `<button class="btn block" data-a="addrow">+ Add a category</button>` +
     `<h2>Splitting our spending</h2><div class="field"><label class="small mute">Sarthak’s share of “Our spending” (%)${info('50 means an equal split; Vidhi covers the rest.')}</label><input id="split" type="number" inputmode="decimal" min="0" max="100" step="1" value="${esc(S.config.split != null ? S.config.split : 50)}"></div>` +
+    loanSettingsHTML() +
     `<h2>Income per month</h2><div class="field"><label class="small mute">Sarthak ($ per month)</label><input id="inc-S" type="number" inputmode="decimal" min="0" step="1" value="${esc((S.config.income || BL.DEFAULT_INCOME).Sarthak)}">` +
     `<label class="small mute">Vidhi ($ per month)</label><input id="inc-V" type="number" inputmode="decimal" min="0" step="1" value="${esc((S.config.income || BL.DEFAULT_INCOME).Vidhi)}"></div>` +
     `<h2>${DEMO ? 'This phone' : 'Your login'}${info((DEMO ? 'Uploads from this phone' : 'Uploads from ' + ((S.user && S.user.email) || 'your login') + ' on any device') + ' count as paid by ' + (ME || 'nobody yet') + '.')}</h2><div class="me"><button class="btn${ME === 'Sarthak' ? ' primary' : ''}" data-a="me" data-v="Sarthak">I’m Sarthak</button><button class="btn${ME === 'Vidhi' ? ' primary' : ''}" data-a="me" data-v="Vidhi">I’m Vidhi</button></div>` +
@@ -1238,6 +1364,12 @@ function render(){
 }
 
 /* ---------------- events ---------------- */
+function readLoan(){
+  const g = id => document.getElementById(id), n = (id, d) => { const v = parseFloat(g(id).value); return Number.isFinite(v) ? Math.max(0, v) : d; };
+  const opt = id => { const v = parseFloat(g(id).value); return Number.isFinite(v) ? v : ''; };
+  return {amount: n('ln-amt', LOAN_DEFAULT.amount), rate: n('ln-rate', LOAN_DEFAULT.rate), years: Math.max(1, Math.round(n('ln-yrs', 30))),
+          start: /^\d{4}-\d{2}$/.test(g('ln-start').value) ? g('ln-start').value : LOAN_DEFAULT.start, offset: n('ln-off', 0), repay: opt('ln-rep') === '' ? '' : Math.max(0, opt('ln-rep')), saving: opt('ln-sav')};
+}
 function readSettings(){
   const items = [];
   for (const r of document.querySelectorAll('.brow')){
@@ -1250,7 +1382,7 @@ function readSettings(){
   }
   const sp = parseFloat(document.getElementById('split').value);
   const iv = id => { const v = parseFloat(document.getElementById(id).value); return Number.isFinite(v) ? Math.max(0, v) : 0; };
-  return {items, rules: document.getElementById('rules').value, split: Number.isFinite(sp) ? Math.min(100, Math.max(0, sp)) : 50, income: {Sarthak: iv('inc-S'), Vidhi: iv('inc-V')}};
+  return {items, rules: document.getElementById('rules').value, split: Number.isFinite(sp) ? Math.min(100, Math.max(0, sp)) : 50, income: {Sarthak: iv('inc-S'), Vidhi: iv('inc-V')}, loan: readLoan()};
 }
 
 const WHO_ORDER = ['Together', 'Sarthak', 'Vidhi'];
