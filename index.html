@@ -76,9 +76,9 @@ th:first-child,td:first-child{text-align:left}
 tr[data-a]{cursor:pointer} tr.sel td{background:var(--track);font-weight:600}
 :root{--c-bar:#7AFFA1;--c-over:#FFA27D;--c-grid:#262626;--c-base:#3a3a3a;--c-ref:#9b9b9b}
 .sec{margin-top:20px}
-.sechead{display:flex;align-items:center;gap:8px;width:100%;background:none;border:none;padding:6px 2px;min-height:44px;text-align:left}
+.sechead{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;width:100%;background:none;border:none;padding:6px 2px;min-height:44px;text-align:left}
 .sechead b{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);flex:1}
-.sechead .secr{font-size:13px;color:var(--mute);text-align:right}
+.sechead .secr{font-size:13px;color:var(--mute);text-align:center;flex:0 0 100%;order:5;padding:0 0 4px}.sechead .secr:empty{display:none}.sechead b{text-align:left}
 .chev{width:14px;color:var(--mute);font-size:13px}
 .card .sechead{padding:0 0 6px;min-height:36px} .card .sechead b{text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)}
 .tools{display:flex;justify-content:flex-end;gap:4px;margin:2px 0 -6px}
@@ -140,9 +140,9 @@ tr[data-a]{cursor:pointer} tr.sel td{background:var(--track);font-weight:600}
 .hero2 .num .dec{font-size:30px;color:var(--mute);font-weight:300}
 .hero2 .sub{font-size:14px;color:var(--mute)}
 .caps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
-.cap{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:12px 12px 11px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-width:0}
+.cap{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;padding:12px 8px 11px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-width:0}
 .cap.on{border-color:#fff}
-.cap .clab{font-size:12px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:6px}
+.cap .clab{justify-content:center;font-size:12px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:6px}
 .cap .clab i,.who i.dot{display:inline-block;width:9px;height:9px;border-radius:50%}
 .cap .camt{font-size:21px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .cap .cbar{display:block;width:100%;height:12px;border-radius:99px;background:rgba(255,255,255,.10);overflow:hidden}
@@ -216,11 +216,12 @@ tr[data-a]{cursor:pointer} tr.sel td{background:var(--track);font-weight:600}
 .secr .sb b{color:var(--ink)}
 .hero2 .num{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 8px;font-size:54px}
 .hero2 .num .bd2{font-size:28px;color:var(--mute);font-weight:300;letter-spacing:-.01em}
-.cap .camt{white-space:nowrap}.cap .camt .sb b{font-size:.86em}.cap .camt .bd{font-size:11px;color:var(--mute);font-weight:400;letter-spacing:0}
+.cap .camt{white-space:nowrap;text-align:center}.cap .camt .sb{display:flex;flex-direction:column;align-items:center;line-height:1.15}.cap .camt .sb b{font-size:.95em}.cap .camt .bd{display:block;font-size:12px;color:var(--mute);font-weight:400;letter-spacing:0}
 .tile .ta .bd{font-size:15px;color:var(--mute);font-weight:400;letter-spacing:0}
 .settled{color:var(--ok)}
 .panel{padding:14px 0;border-top:1px solid var(--line)} .panel:first-of-type{border-top:none;padding-top:2px}
-.ptitle{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap} .ptitle b{font-size:16px}
+.ptitle{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}.svtog{display:block;margin:4px auto 2px}.sv .l{text-align:left}
+.ptitle b{font-size:16px}
 .paidline{display:flex;justify-content:space-between;font-size:15px;margin-top:8px}
 .settle{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--track)}
 .settle .big{font-size:21px;font-weight:700;line-height:1.2}
@@ -996,11 +997,12 @@ function savingsHTML(M, who){
   const f = n => (n < 0 ? '−' : '') + $0(Math.abs(n));
   const per = S.view === 'ytd' ? 'This year so far' : BL.monthLabel(sel);
   const people = who === 'Together' ? ['Sarthak', 'Vidhi'] : [who];
-  const person = w => { const x = sv[w], prior = bal[w] - x.saved; return `<div class="sv"><div class="ptitle"><b>${w}'s savings</b><span class="big2 ${bal[w] >= 0 ? 'ok' : 'bad'}">${f(bal[w])}</span></div>` +
-    `<div class="l"><span class="mute">Saved in earlier months</span><span>${f(prior)}</span></div>` +
+  const open = !!S.svOpen;
+  const person = w => { const x = sv[w], prior = bal[w] - x.saved; return `<div class="sv"><div class="ptitle"><b>${w}'s savings</b><span class="big2 ${bal[w] >= 0 ? 'ok' : 'bad'}">${f(bal[w])}</span><button class="ghost svtog" data-a="svd" aria-expanded="${open}">${open ? 'Hide details' : 'Show details'}</button></div>` + (open ? `
+    <div class="l"><span class="mute">Saved in earlier months</span><span>${f(prior)}</span></div>` +
     `<div class="l"><span class="mute">${esc(per)}: income</span><span>+ ${$0(x.income)}</span></div>` +
     `<div class="l"><span class="mute">Personal spending</span><span>− ${$0(x.personal)}</span></div>` +
-    `<div class="l"><span class="mute">Share of our spending</span><span>− ${$0(x.share)}</span></div></div>`; };
+    `<div class="l"><span class="mute">Share of our spending</span><span>− ${$0(x.share)}</span></div>` : '') + `</div>`; };
   let h = people.map(person).join('');
   const tip = `The balance keeps growing: each month adds income minus personal spending minus a ${st.pct}% / ${100 - st.pct}% share of our spending (whoever paid, so what one of you owes the other is already taken off). It runs from your first month to ${BL.monthLabel(sel)}.` + (rentAmt() > 0 ? ` Sarthak’s income includes the ${$0(rentAmt() * 100)} rent Vidhi pays him each month, which is part of Vidhi’s personal spending.` : '') + (rows.some(r => r.flag) ? ' * means the month is still in progress or has uncategorised spending, so the figure will fall as it is filled in.' : '');
   if (sum.uncat.spent) h += `<div class="warnbox">⚠ ${$0(sum.uncat.spent)} is uncategorised and not deducted yet, so savings look higher than they are.</div>`;
@@ -1457,6 +1459,7 @@ document.addEventListener('click', async e => {
     document.getElementById('file').click();
   }
   else if (a === 'me'){ setMe(el.dataset.v); if (!DEMO && store.saveProfile) store.saveProfile({name: el.dataset.v}).catch(err => toast('Could not save: ' + (err.code || err.message), true)); render(); }
+  else if (a === 'svd'){ S.svOpen = !S.svOpen; render(); }
   else if (a === 'sec'){ const id = el.dataset.id; S.collapsed[id] = !S.collapsed[id]; saveCollapsed(); render(); }
   else if (a === 'collapseall'){ secIds.forEach(id => S.collapsed[id] = true); saveCollapsed(); render(); }
   else if (a === 'expandall'){ S.collapsed = {}; saveCollapsed(); render(); }
