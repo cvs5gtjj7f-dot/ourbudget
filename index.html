@@ -76,10 +76,10 @@ th:first-child,td:first-child{text-align:left}
 tr[data-a]{cursor:pointer} tr.sel td{background:var(--track);font-weight:600}
 :root{--c-bar:#7AFFA1;--c-over:#FFA27D;--c-grid:#262626;--c-base:#3a3a3a;--c-ref:#9b9b9b}
 .sec{margin-top:20px}
-.sechead{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;width:100%;background:none;border:none;padding:6px 2px;min-height:44px;text-align:left}
+.sechead{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;width:100%;background:none;border:none;padding:6px 2px;min-height:44px;text-align:left}
 .sechead b{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);flex:1}
-.sechead .secr{font-size:13px;color:var(--mute);text-align:center;flex:0 0 100%;order:5;padding:0 0 4px}.sechead .secr:empty{display:none}.sechead b{text-align:left}
-.chev{width:14px;color:var(--mute);font-size:13px}
+.sechead .secr{font-size:19px;font-weight:600;color:var(--mute);text-align:center;flex:0 0 100%;order:5;padding:0 0 4px}.sechead .secr:empty{display:none}.sechead b{text-align:left}
+.chev{position:absolute;left:2px;top:14px;width:14px;color:var(--mute);font-size:13px}.sechead b{text-align:center!important;padding:0 18px}.card .chev{top:9px}
 .card .sechead{padding:0 0 6px;min-height:36px} .card .sechead b{text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)}
 .tools{display:flex;justify-content:flex-end;gap:4px;margin:2px 0 -6px}
 .tools .ghost{font-size:13px;min-height:32px;padding:0 8px}
@@ -207,13 +207,15 @@ tr[data-a]{cursor:pointer} tr.sel td{background:var(--track);font-weight:600}
 @keyframes lgB{0%,100%{transform:translateY(-5px)}50%{transform:translateY(5px)}}
 @keyframes lgC{0%,100%{opacity:.45}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.loader *{animation:none!important}}
+.whatgrid{display:grid;grid-template-columns:1fr;gap:8px}.whatgrid input{width:100%}.whatres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}.whatres>div{display:flex;flex-direction:column;gap:2px;padding:10px 6px;border-radius:16px;background:var(--card);border:1px solid var(--line)}.whatres b{font-size:17px}
+.mvh{font-size:13px;color:var(--mute);text-align:center;font-weight:600;margin:12px 0 4px;text-transform:none;letter-spacing:0}.mv{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:baseline;padding:8px 2px;border-top:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}.mvc{font-weight:700}.mvd{min-width:92px;text-align:right;font-size:13px}
 .lnk{background:none;border:none;padding:0;font:inherit;color:var(--mute);text-decoration:underline;text-decoration-color:var(--mint);text-underline-offset:4px;cursor:pointer}.lnk:hover{color:var(--ink)}
-.brow.hide{display:none}
+.brow.hide{display:none}.aliasbtn{width:100%;border:1px dashed var(--line);border-radius:14px;min-height:40px}.aliasbox{margin-top:8px}.aliasbox[hidden]{display:none}
 .info{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left:3px;vertical-align:middle;border-radius:50%;color:var(--mute);cursor:help;text-transform:none;letter-spacing:0;font-weight:400;flex:none}
-.info svg{width:16px;height:16px}.info:hover,.info:focus-visible{color:var(--ink);outline:none}
+.info svg{width:16px;height:16px}.info:hover,.info:focus-visible{color:var(--ink);outline:none}.hit,.ld,.pie circle,.tbar{cursor:pointer}
 #tipbubble{position:fixed;z-index:30;display:none;max-width:280px;padding:10px 13px;border-radius:14px;background:#fff;color:#000;font-size:13px;line-height:1.4;font-weight:500;text-transform:none;letter-spacing:0;box-shadow:0 8px 28px rgba(0,0,0,.5);pointer-events:none}
 .sb b{color:var(--ink);font-weight:700}.sb .bd{color:var(--mute);font-weight:400}
-.secr .sb b{color:var(--ink)}
+.secr .sb b{color:var(--ink);font-size:21px}.secr .sb .bd{font-size:17px}.secr .leftn,.secr .ok,.secr .bad{font-size:16px}
 .hero2 .num{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 8px;font-size:54px}
 .hero2 .num .bd2{font-size:28px;color:var(--mute);font-weight:300;letter-spacing:-.01em}
 .cap .camt{white-space:nowrap;text-align:center}.cap .camt .sb{display:flex;flex-direction:column;align-items:center;line-height:1.15}.cap .camt .sb b{font-size:.95em}.cap .camt .bd{display:block;font-size:12px;color:var(--mute);font-weight:400;letter-spacing:0}
@@ -240,6 +242,7 @@ textarea{padding:10px 12px !important;min-height:150px;font:14px/1.45 ui-monospa
 .brow input,.brow select{margin:4px 0 8px}
 .brow label{font-size:12px;color:var(--mute)}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 76px);max-width:520px;margin:0 auto;background:#fff;color:#000;border-radius:14px;padding:12px 14px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+#toast{display:flex;align-items:center;justify-content:space-between;gap:12px}#toast span{flex:1}#toast button{border:none;background:#000;color:#fff;border-radius:99px;padding:8px 16px;font-weight:700;font-size:14px;min-height:36px}
 #toast.show{opacity:1;pointer-events:auto} #toast.bad{background:var(--bad)}
 </style>
 </head>
@@ -539,16 +542,19 @@ const BL = (() => {
     const calc = P / left, R = +L.repay > 0 ? +L.repay : calc;
     const days = 40 * 366, tdy = Date.parse(todayISO + 'T00:00:00Z');
     const di = Math.max(0, Math.ceil((tdy - t0) / 864e5)), k = Math.floor(di / 14);
-    let bal = P + k * R, off = Math.max(0, +L.offset || 0), accrued = 0, mRep = 0, cross = null, now = null, offData = null;
+    const X = +L.extra || 0, LUMP = +L.lump || 0, rate2 = L.rate2 !== '' && L.rate2 != null && Number.isFinite(+L.rate2) ? +L.rate2 / 100 : null;
+    let bal = P + k * R, off = Math.max(0, +L.offset || 0), accrued = 0, mRep = 0, cross = null, now = null, offData = null, totInt = 0, lumped = false;
     const months = {}, series = [];
     for (let i = 0; i < days && bal > 0.005; i++){
       const t = t0 + i * 864e5, d = new Date(t), mk = d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1);
-      if (i > 0 && i % 14 === 0){ const pay = Math.min(R, bal); bal -= pay; mRep += pay; }
-      accrued += Math.max(0, bal - off) * rate / 365;
+      const live = t >= tdy;
+      if (live && !lumped){ lumped = true; off += LUMP; }
+      if (i > 0 && i % 14 === 0){ const pay = Math.min(R + (live ? X : 0), bal); bal -= pay; mRep += pay; }
+      accrued += Math.max(0, bal - off) * (live && rate2 != null ? rate2 : rate) / 365;
       if (cross === null && bal <= off + 0.005) cross = {t, m: mk};
       if (now === null && t >= tdy) now = {bal, off, perDay: Math.max(0, bal - off) * rate / 365, m: mk};
       if (new Date(t + 864e5).getUTCDate() === 1){
-        months[mk] = {interest: accrued, repay: mRep};
+        months[mk] = {interest: accrued, repay: mRep}; totInt += accrued;
         const add = pre[mk] != null ? pre[mk] : S0;
         off = Math.max(0, off + add - mRep - accrued);
         if (mk === lastData) offData = off;
@@ -556,7 +562,7 @@ const BL = (() => {
         accrued = 0; mRep = 0;
       }
     }
-    return {R, calc, months, series, cross, now, offData, rate, end: days};
+    return {R, calc, months, series, cross, now, offData, rate, end: days, totInt, interestToCross: (() => { let a = 0; for (const [mk, r] of Object.entries(months)){ if (mk >= todayISO.slice(0, 7)) a += r.interest; if (cross && mk >= cross.m) break; } return a; })()};
   }
 
   return {loanSim, DEFAULT_ITEMS, DEFAULT_RULES, GROUP_ORDER, MON, normCat, key, isUncat, monthly, parseCSV, parseDate, parseAmount,
@@ -607,12 +613,32 @@ const info = t => `<span class="info" tabindex="0" role="button" aria-label="Mor
 const sbHTML = (spent, budget) => `<span class="sb"><b>${$0(spent)}</b><span class="bd"> / ${$0(budget)}</span></span>`;
 const dayLabel = dt => (+dt.slice(8, 10)) + ' ' + BL.MON[+dt.slice(5, 7) - 1];
 
-let toastTimer;
-function toast(msg, bad){
+let toastTimer, pendingUndo = null;
+function toast(msg, bad, undo){
   let t = document.getElementById('toast');
-  if (!t){ t = document.createElement('div'); t.id = 'toast'; t.onclick = () => t.className = ''; document.body.appendChild(t); }
-  t.className = (bad ? 'bad ' : '') + 'show'; t.textContent = msg;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = '', 8000);
+  if (!t){ t = document.createElement('div'); t.id = 'toast'; t.onclick = e => { if (e.target.id === 'undobtn' && pendingUndo){ const f = pendingUndo; pendingUndo = null; f(); } t.className = ''; }; document.body.appendChild(t); }
+  pendingUndo = undo || null;
+  t.className = (bad ? 'bad ' : '') + 'show';
+  t.innerHTML = '<span>' + esc(msg) + '</span>' + (undo ? '<button id="undobtn" type="button">Undo</button>' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = ''; pendingUndo = null; }, undo ? 12000 : 8000);
+}
+const snapState = () => ({months: JSON.parse(JSON.stringify(S.months)), settled: JSON.parse(JSON.stringify(S.settled || {}))});
+async function restoreState(snap){
+  try {
+    const J = JSON.stringify;
+    for (const m of new Set([...Object.keys(S.months), ...Object.keys(snap.months)])){
+      if (J(S.months[m] || null) !== J(snap.months[m] || null)) await store.restoreMonth(m, snap.months[m] || null);
+    }
+    for (const m of new Set([...Object.keys(S.settled || {}), ...Object.keys(snap.settled)])){
+      if (J((S.settled || {})[m] || null) !== J(snap.settled[m] || null)) await store.setSettled(m, snap.settled[m] || null);
+    }
+    render(); toast('Undone.');
+  } catch (err){ toast('Could not undo: ' + (err.code || err.message), true); }
+}
+async function undoable(label, op){
+  const snap = snapState();
+  await op(); refresh();
+  toast(label, false, () => restoreState(snap));
 }
 
 /* ---------------- storage: demo (this device) or Firebase (shared) ---------------- */
@@ -635,6 +661,7 @@ function makeLocalStore(){
     async setSettled(month, rec){ if (rec) S.settled[month] = rec; else delete S.settled[month]; persist(); },
     async setCats(items, cat){ for (const it of items) S.months[it.month][it.id].cat = cat; persist(); },
     async clearMonths(ms){ for (const m of ms){ delete S.months[m]; delete S.settled[m]; } persist(); },
+    async restoreMonth(m, rows){ if (rows) S.months[m] = rows; else delete S.months[m]; persist(); },
     async saveConfig(cfg){ S.config = cfg; persist(); },
     async signOut(){},
     async clearAll(){ S.months = {}; persist(); }
@@ -734,6 +761,7 @@ async function makeFirebaseStore(){
       const entries = {}; for (const m of ms) if (S.settled[m]) entries[m] = deleteField();
       if (Object.keys(entries).length) await setDoc(doc(db, 'budget', 'settlements'), {entries}, {merge: true});
     },
+    async restoreMonth(m, rows){ if (rows) await setDoc(doc(db, 'transactions', m), {rows}); else await deleteDoc(doc(db, 'transactions', m)); },
     async setSettled(month, rec){ await setDoc(doc(db, 'budget', 'settlements'), {entries: {[month]: rec ? rec : deleteField()}}, {merge: true}); },
     async saveConfig(cfg){ await setDoc(doc(db, 'budget', 'config'), {items: cfg.items, rules: cfg.rules, split: cfg.split, income: cfg.income, loan: cfg.loan || null, rent: cfg.rent != null ? cfg.rent : null, updatedBy: who(), updated: serverTimestamp()}); },
     async signOut(){ await authM.signOut(auth); },
@@ -829,6 +857,8 @@ function loanPlan(){
   const manual = L.saving !== '' && L.saving != null && Number.isFinite(+L.saving);
   const S0 = manual ? +L.saving : auto;
   const sim = BL.loanSim(L, pre, S0, list[0] || '9999-99', list[list.length - 1] || '', todayStr());
+  const W = S.what || {}, hasW = (+W.extra > 0) || (+W.lump > 0) || (W.rate !== '' && W.rate != null && Number.isFinite(+W.rate) && +W.rate !== +L.rate);
+  const sim2 = hasW ? BL.loanSim({...L, extra: +W.extra || 0, lump: +W.lump || 0, rate2: W.rate === '' || W.rate == null ? '' : +W.rate}, pre, S0, list[0] || '9999-99', list[list.length - 1] || '', todayStr()) : null;
   const tx = {};
   for (const m of list){
     const r = sim.months[m]; if (!r || r.repay <= 0) continue;
@@ -836,7 +866,7 @@ function loanPlan(){
     tx[m] = [{id: 'loan-i-' + m, month: m, dt, cents: -i, cat: 'Loan interest', notes: 'Home loan interest charged this month', merchant: 'Home loan', by: 'Sarthak', synthetic: true},
              {id: 'loan-r-' + m, month: m, dt, cents: -pr, cat: 'Loan repayment', notes: 'Fortnightly principal repayments', merchant: 'Home loan', by: 'Sarthak', synthetic: true}];
   }
-  return {L, sim, tx, S0, manual, auto, pre, list};
+  return {L, sim, sim2, tx, S0, manual, auto, pre, list};
 }
 const rentTx = (keys, plan) => rentAmt() > 0 ? keys.filter(m => plan.list.includes(m)).map(m => ({id: 'rent-' + m, month: m, dt: m + '-01', cents: -Math.round(rentAmt() * 100), cat: 'Rent to Sarthak', notes: 'Monthly rent paid to Sarthak', merchant: 'Sarthak', by: 'Vidhi', synthetic: true})) : [];
 const txsAll = (keys, plan) => BL.txsFor(S.months, keys).concat(keys.flatMap(m => plan.tx[m] || []), rentTx(keys, plan));
@@ -937,18 +967,20 @@ const curWho = () => S.who || ME || 'Together';
 const D0 = v => $0(Math.round(v * 100)), D2 = v => $2(Math.round(v * 100));
 const f0 = n => (n < 0 ? '−' : '') + D0(Math.abs(n));
 const yrsMths = (a, b) => { let m = (b.getUTCFullYear() - a.getFullYear()) * 12 + b.getUTCMonth() - a.getMonth(); if (m < 0) m = 0; const y = Math.floor(m / 12); m %= 12; return (y ? plural(y, 'year') : '') + (y && m ? ' ' : '') + (m || !y ? plural(m, 'month') : ''); };
-function loanChartHTML(series, crossM){
+function loanChartHTML(series, crossM, alt){
   const W = 340, H = 200, L = 46, R = 12, T = 12, B = 26, pw = W - L - R, ph = H - T - B;
   const hi = niceMax(Math.max(...series.flatMap(r => [r.bal, r.off])) * 100), x = i => L + (series.length === 1 ? pw / 2 : i / (series.length - 1) * pw), y = v => T + (1 - v * 100 / hi) * ph;
   const lab = v => '$' + (v >= 1000 ? Math.round(v / 1000) + 'k' : Math.round(v));
   const ticks = [0, hi / 200, hi / 100];
   const grid = ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="lg"/><text x="${L - 6}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end" class="la">${lab(v)}</text>`).join('');
   const xl = series.map((r, i) => r.m.slice(5) === '01' && (+r.m.slice(2, 4)) % (series.length > 120 ? 4 : 2) === 0 ? `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="la">${r.m.slice(0, 4)}</text>` : '').join('');
+  const lb = r => BL.monthLabel(r.m) + ': loan ' + D0(r.bal) + ', offset ' + D0(r.off);
+  const hits = series.map((r, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(r.off).toFixed(1)}" r="${series.length > 60 ? 4 : 9}" fill="transparent" data-info="${esc(lb(r))}" class="hit"/>`).join('');
   const pl = (k, c) => `<polyline fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${series.map((r, i) => x(i).toFixed(1) + ',' + y(r[k]).toFixed(1)).join(' ')}"/>`;
   const ci = crossM ? series.findIndex(r => r.m >= crossM) : -1;
   const mark = ci >= 0 ? `<line x1="${x(ci).toFixed(1)}" x2="${x(ci).toFixed(1)}" y1="${T}" y2="${T + ph}" stroke="var(--yellow)" stroke-dasharray="3 3"/><circle cx="${x(ci).toFixed(1)}" cy="${y(series[ci].off).toFixed(1)}" r="4.5" fill="var(--yellow)"/>` : '';
   return `<div class="lcwrap"><div class="legend" style="margin:0 0 4px"><span><i style="background:var(--p2)"></i>Loan balance</span><span><i style="background:var(--p1)"></i>Offset account</span>${ci >= 0 ? '<span><i style="background:var(--yellow)"></i>They meet</span>' : ''}</div>` +
-    `<svg class="lc" viewBox="0 0 ${W} ${H}" role="img" aria-label="Loan balance and offset balance over time">${grid}${xl}${pl('bal', 'var(--p2)')}${pl('off', 'var(--p1)')}${mark}</svg></div>`;
+    `<svg class="lc" viewBox="0 0 ${W} ${H}" role="img" aria-label="Loan balance and offset balance over time">${grid}${xl}${pl('bal', 'var(--p2)')}${pl('off', 'var(--p1)')}${mark}${hits}</svg></div>`;
 }
 function loanTab(M){
   const pl = M.plan, {L, sim, S0} = pl, now = sim.now || sim.series[sim.series.length - 1] || {bal: +L.amount, off: +L.offset, perDay: 0};
@@ -974,6 +1006,20 @@ function loanTab(M){
   const endIdx = sim.cross ? sim.series.findIndex(r => r.m >= sim.cross.m) + 7 : sim.series.length;
   const ser = sim.series.slice(0, Math.max(2, Math.min(sim.series.length, endIdx)));
   if (ser.length > 1) h += secHTML('loan-chart', 'Loan vs offset', '', loanChartHTML(ser, sim.cross && sim.cross.m));
+  const W = S.what || {}, mDiff = (a, b) => { if (!a || !b) return null; const [ya, ma] = a.split('-').map(Number), [yb, mb] = b.split('-').map(Number); return (ya - yb) * 12 + ma - mb; };
+  let res = '';
+  if (pl.sim2){
+    const a = sim.cross, b = pl.sim2.cross, dm = a && b ? mDiff(a.m, b.m) : null, di = sim.interestToCross - pl.sim2.interestToCross;
+    res = `<div class="whatres">` + (b ? `<div><span class="mute">They meet</span><b>${BL.monthLabel(b.m)}</b></div>` : `<div><span class="mute">They meet</span><b>Not in the term</b></div>`) +
+      (dm != null ? `<div><span class="mute">${dm >= 0 ? 'Sooner by' : 'Later by'}</span><b>${yrsMths(new Date(2000, 0, 1), new Date(Date.UTC(2000, Math.abs(dm), 1)))}</b></div>` : '') +
+      `<div><span class="mute">${di >= 0 ? 'Interest saved' : 'Extra interest'}</span><b class="${di >= 0 ? 'ok' : 'bad'}">${D0(Math.abs(di))}</b></div></div>` +
+      `<div class="small mute" style="text-align:center;margin-top:6px">Compared with the plan above, from today onward.</div>`;
+  }
+  h += secHTML('loan-what', 'What if…', '', `<div class="whatgrid"><div><label class="small mute">Extra each fortnight ($)</label><input id="w-extra" type="number" inputmode="decimal" min="0" step="10" value="${esc(W.extra ?? '')}" placeholder="0"></div>` +
+    `<div><label class="small mute">Lump sum into offset ($)</label><input id="w-lump" type="number" inputmode="decimal" min="0" step="100" value="${esc(W.lump ?? '')}" placeholder="0"></div>` +
+    `<div><label class="small mute">New interest rate (%)</label><input id="w-rate" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(W.rate ?? '')}" placeholder="${esc(+L.rate || 0)}"></div></div>` + res +
+    (pl.sim2 ? `<div style="text-align:center;margin-top:8px"><button class="ghost" data-a="whatclr">Reset</button></div>` : ''),
+    'Try changes without saving them. Extra goes straight onto the loan every fortnight, the lump sum is added to the offset today, and the new rate applies from today. The comparison is to the plan above.');
   const yrs = {}; for (const r of sim.series) yrs[r.m.slice(0, 4)] = r;
   const tr = Object.entries(yrs).filter(([y]) => y >= String(D.getFullYear()) || (sim.cross && y <= sim.cross.m.slice(0, 4))).filter(([y]) => !sim.cross || y <= String(+sim.cross.m.slice(0, 4) + 1)).slice(0, 25);
   h += secHTML('loan-years', 'Year by year', '', `<div class="list"><table><tr><th>End of</th><th>Loan</th><th>Offset</th><th>Gap</th></tr>` + tr.map(([y, r]) => `<tr><td>${y}</td><td>${D0(r.bal)}</td><td>${D0(r.off)}</td><td class="${r.bal - r.off <= 0 ? 'ok' : ''}">${f0(r.bal - r.off)}</td></tr>`).join('') + `</table></div>`, 'Balances at 31 December. The gap is the part of the loan that still earns interest.');
@@ -1029,7 +1075,7 @@ function lineChartHTML(rows, people){
   const step = Math.ceil(rows.length / 6);
   const xl = rows.map((r, i) => (i % step === 0 || i === rows.length - 1) ? `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="la">${BL.MON[+r.m.slice(5) - 1].slice(0, 3)}${rows.length > 6 || r.m.slice(5) === '01' ? " '" + r.m.slice(2, 4) : ''}</text>` : '').join('');
   const line = (key, col) => (rows.length > 1 ? `<polyline fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${rows.map((r, i) => x(i).toFixed(1) + ',' + y(r[key]).toFixed(1)).join(' ')}"/>` : '') +
-    rows.map((r, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(r[key]).toFixed(1)}" r="${rows.length > 12 ? 2.5 : 4}" fill="${col}" class="ld"><title>${key === 'balS' ? 'Sarthak' : 'Vidhi'} · ${BL.monthLabel(r.m)}: ${r[key] < 0 ? '−' : ''}${$0(Math.abs(r[key]))}</title></circle>`).join('');
+    rows.map((r, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(r[key]).toFixed(1)}" r="${rows.length > 12 ? 2.5 : 4}" fill="${col}" class="ld">data-info="${key === 'balS' ? 'Sarthak' : 'Vidhi'} · ${BL.monthLabel(r.m)}: ${r[key] < 0 ? '−' : ''}${$0(Math.abs(r[key]))} saved so far"></circle><circle cx="${x(i).toFixed(1)}" cy="${y(r[key]).toFixed(1)}" r="${rows.length > 12 ? 7 : 11}" fill="transparent" class="hit" data-info="${key === 'balS' ? 'Sarthak' : 'Vidhi'} · ${BL.monthLabel(r.m)}: ${r[key] < 0 ? '−' : ''}${$0(Math.abs(r[key]))} saved so far"/>`).join('');
   const legend = people.map(w => `<span><i style="background:var(${w === 'Sarthak' ? '--p1' : '--p3'})"></i>${w}</span>`).join('');
   const lines = (people.includes('Vidhi') ? line('balV', 'var(--p3)') : '') + (people.includes('Sarthak') ? line('balS', 'var(--p1)') : '');
   return `<div class="lcwrap"><div class="legend" style="margin:0 0 4px">${legend}</div>` +
@@ -1047,7 +1093,7 @@ function pieHTML(lines){
   if (other > 0) sl.push({name: rest.length === 1 ? rest[0].name : 'Other (' + rest.length + ')', v: other, c: 'var(--pO)'});
   const R = 40, C = 2 * Math.PI * R; let off = 0;
   const arcs = sl.map(x => { const len = x.v / total * C, gap = sl.length > 1 ? Math.min(1.5, len * 0.5) : 0;
-    const el = `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${x.c}" stroke-width="18" stroke-dasharray="${(len - gap).toFixed(2)} ${(C - len + gap).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 50 50)"><title>${esc(x.name)}: ${$0(x.v)}</title></circle>`;
+    const el = `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${x.c}" stroke-width="18" stroke-dasharray="${(len - gap).toFixed(2)} ${(C - len + gap).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 50 50)" data-info="${esc(x.name)}: ${$0(x.v)} (${Math.round(x.v / total * 100)}% of ${$0(total)})"></circle>`;
     off += len; return el; }).join('');
   const shown = $0(total);
   const svg = `<svg class="pie" viewBox="0 0 100 100" role="img" aria-label="Spending by category, total ${shown}">${arcs}<text x="50" y="49" text-anchor="middle" class="pt1">${shown}</text><text x="50" y="59" text-anchor="middle" class="pt2">spent</text></svg>`;
@@ -1088,7 +1134,7 @@ const TABS = [
   ['summary', 'Summary', '<path d="M12 3v9h9"/><path d="M20.5 15A9 9 0 1 1 9 3.5"/>'],
   ['spending', 'Spending', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
   ['loan', 'Loan', '<path d="M3 11l9-8 9 8"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>'],
-  ['uncat', 'Uncategorised', '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.2"/>'],
+  ['uncat', 'To sort', '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.2"/>'],
   ['settings', 'Settings', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>']
 ];
 function tabbarHTML(){
@@ -1265,6 +1311,27 @@ function applyFilter(){
   });
 }
 
+function trendsHTML(M){
+  const w = curWho(), gname = w === 'Together' ? 'Shared' : w, col = w === 'Together' ? 'var(--peach)' : w === 'Sarthak' ? 'var(--mint)' : 'var(--lav)';
+  const months = M.list.filter(m => m <= M.sel).slice(-12);
+  const per = months.map(m => { const ms = monthSum(m, M), g = ms.groups.find(x => x.name === gname), ls = [...(g ? g.lines : []), ...ms.unbudgeted.filter(l => l.group === gname)];
+    return {m, spent: ls.reduce((a, l) => a + l.spent, 0), budget: g ? g.budget : 0, cats: Object.fromEntries(ls.map(l => [l.name, l.spent]))}; });
+  if (per.length < 2) return secHTML('trends', 'Trends', '', `<p class="mute small" style="text-align:center;margin:6px">Trends show up once you have two months of data.</p>`);
+  const W = 340, H = 170, L = 8, R = 8, T = 14, B = 26, pw = W - L - R, ph = H - T - B, hi = niceMax(Math.max(...per.flatMap(r => [r.spent, r.budget]))), bw = pw / per.length;
+  const bars = per.map((r, i) => { const x0 = L + i * bw + bw * .16, w2 = bw * .68, h2 = r.spent / hi * ph, yb = T + ph - h2, bh = T + ph - r.budget / hi * ph;
+    const tip = `${BL.monthLabel(r.m)}: spent ${$0(r.spent)} of ${$0(r.budget)} budget` + (r.spent > r.budget ? ` (${$0(r.spent - r.budget)} over)` : '');
+    return `<g data-info="${esc(tip)}" class="tbar"><rect x="${(L + i * bw).toFixed(1)}" y="${T}" width="${bw.toFixed(1)}" height="${ph}" fill="transparent"/><rect x="${x0.toFixed(1)}" y="${yb.toFixed(1)}" width="${w2.toFixed(1)}" height="${Math.max(1.5, h2).toFixed(1)}" rx="4" fill="${col}" opacity="${i === per.length - 1 ? 1 : .55}"/>` +
+      (r.budget ? `<line x1="${(x0 - 2).toFixed(1)}" x2="${(x0 + w2 + 2).toFixed(1)}" y1="${bh.toFixed(1)}" y2="${bh.toFixed(1)}" stroke="#fff" stroke-width="1.5"/>` : '') +
+      `<text x="${(x0 + w2 / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="la">${BL.MON[+r.m.slice(5) - 1].slice(0, 1)}</text></g>`; }).join('');
+  const chart = `<div class="lcwrap"><div class="legend" style="justify-content:center;margin:0 0 4px"><span><i style="background:${col}"></i>Spent</span><span><i style="background:#fff;height:2px;border-radius:0"></i>Budget</span></div><svg class="lc" viewBox="0 0 ${W} ${H}" role="img" aria-label="Spending by month">${bars}</svg></div>`;
+  const cur = per[per.length - 1], prev = per.slice(-4, -1), strip = n => gname === 'Shared' ? n : n.replace(/^(Sarthak|Vidhi)['’]s\s+/i, '');
+  const names = [...new Set(per.slice(-4).flatMap(r => Object.keys(r.cats)))];
+  const mv = names.map(n => { const c = cur.cats[n] || 0, avg = prev.reduce((a, r) => a + (r.cats[n] || 0), 0) / prev.length, d = c - avg; return {n, c, avg, d, pc: avg > 0 ? d / avg : null}; })
+    .filter(x => Math.abs(x.d) >= 3000 && (x.pc == null || Math.abs(x.pc) >= .25)).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 6);
+  const rows = mv.map(x => `<div class="mv"><span class="mvn">${esc(strip(x.n))}</span><span class="mvc">${$0(x.c)}</span><span class="mvd ${x.d > 0 ? 'bad' : 'ok'}">${x.d > 0 ? '▲' : '▼'} ${$0(Math.abs(x.d))}${x.pc != null ? ' (' + Math.round(Math.abs(x.pc) * 100) + '%)' : ' new'}</span></div>`).join('');
+  const body = chart + `<h3 class="mvh">${BL.monthLabel(M.sel)} vs your usual${info('Compared with the average of the previous ' + plural(prev.length, 'month') + ' of data. Only categories that moved by at least $30 and 25% are shown.')}</h3>` + (rows || `<p class="mute small" style="text-align:center;margin:6px">Nothing has moved much. Spending is close to your usual.</p>`);
+  return secHTML('trends', 'Trends', sbHTML(cur.spent, cur.budget), body, 'The last ' + plural(per.length, 'month') + ' of spending for this view. Tap a bar for the numbers. The white tick is the budget.');
+}
 function spendingTab(M){
   const {sum} = M, w = curWho();
   const grp = w === 'Together' ? 'Shared' : w;
@@ -1272,6 +1339,7 @@ function spendingTab(M){
   let h = whoHTML() +
     `<div class="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search categories or items" value="${esc(S.q || '')}" autocomplete="off"></div>` +
     `<div class="fchips">` + [['all', 'All'], ['over', 'Over budget'], ['near', 'Nearly there']].map(([v, l]) => `<button class="fchip${(S.chip || 'all') === v ? ' on' : ''}" data-a="chip" data-v="${v}">${l}</button>`).join('') + `</div>`;
+  h += trendsHTML(M);
   if (g) h += secHTML('cat-' + grp, LABEL[grp] || grp, sbHTML(g.spent, g.budget), `<div class="tiles">${g.lines.map(l => tileHTML(l, grp + '|' + l.name, grp === 'Shared')).join('')}</div>`);
   if (ub.length) h += secHTML('unbudgeted-' + grp, 'Not in your budget', $0(ub.reduce((a, l) => a + l.spent, 0)),
       `<div class="tiles">${ub.map(l => tileHTML(l, 'ub|' + l.name, l.group === 'Shared')).join('')}</div>`, 'These categories are in your CSV but have no budget line. Add one in Settings to track them.');
@@ -1309,7 +1377,7 @@ function settingsRowHTML(it){
     `<div><label>Whose</label><select class="b-group">${optsHTML(GROUP_OPTS, it.group)}</select></div>` +
     `<div><label>How often</label><select class="b-freq">${optsHTML(FREQ_OPTS, it.freq)}</select></div>` +
     `<div><label>Budget amount ($)</label><input class="b-amt" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(it.amount)}"></div>` +
-    `<div><label>Also matches (comma separated)</label><input class="b-alias" value="${esc((it.aliases || []).join(', '))}"></div>` +
+    `<div class="full alias"><button type="button" class="ghost aliasbtn" data-a="alias">${(it.aliases || []).length ? 'Also matches (' + it.aliases.length + ')' : '+ Also matches'}</button><div class="aliasbox" hidden><label>Other CSV category names, comma separated</label><input class="b-alias" value="${esc((it.aliases || []).join(', '))}"></div></div>` +
     `<div class="full"><button class="ghost" data-a="delrow">Remove this category</button></div></div>`;
 }
 function clearHTML(){
@@ -1381,7 +1449,14 @@ function applySetWho(){
   const w = S.setWho || 'Shared';
   document.querySelectorAll('.brow').forEach(r => r.classList.toggle('hide', r.querySelector('.b-group').value !== w));
 }
-document.addEventListener('change', e => { if (e.target.classList && e.target.classList.contains('b-group')) applySetWho(); });
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.classList) return;
+  if (t.classList.contains('b-group')) applySetWho();
+  if (t.id === 'w-extra' || t.id === 'w-lump' || t.id === 'w-rate'){
+    const g = id => document.getElementById(id).value;
+    S.what = {extra: g('w-extra'), lump: g('w-lump'), rate: g('w-rate')}; render();
+  }
+});
 function readLoan(){
   const g = id => document.getElementById(id), n = (id, d) => { const v = parseFloat(g(id).value); return Number.isFinite(v) ? Math.max(0, v) : d; };
   const opt = id => { const v = parseFloat(g(id).value); return Number.isFinite(v) ? v : ''; };
@@ -1405,6 +1480,13 @@ function readSettings(){
 
 const WHO_ORDER = ['Together', 'Sarthak', 'Vidhi'];
 function stepWho(dir){
+  if (S.tab === 'settings'){
+    const o = ['Shared', 'Sarthak', 'Vidhi'], n = o.indexOf(S.setWho || 'Shared') + dir;
+    if (n < 0 || n >= o.length || !document.getElementById('rows')) return;
+    S.setWho = o[n]; applySetWho();
+    document.querySelectorAll('[data-a=swho]').forEach(b => b.classList.toggle('on', b.dataset.v === S.setWho));
+    return;
+  }
   if (S.tab !== 'summary' && S.tab !== 'spending') return;
   const i = WHO_ORDER.indexOf(curWho()), n = i + dir;
   if (n < 0 || n >= WHO_ORDER.length) return;
@@ -1438,14 +1520,14 @@ function showTip(el){
   tipEl = el;
 }
 const canHover = () => window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
-document.addEventListener('mouseover', e => { const i = e.target.closest && e.target.closest('.info'); if (i && canHover()) showTip(i); });
-document.addEventListener('mouseout', e => { const i = e.target.closest && e.target.closest('.info'); if (i && canHover()) hideTip(); });
+document.addEventListener('mouseover', e => { const i = e.target.closest && e.target.closest('[data-info]'); if (i && canHover()) showTip(i); });
+document.addEventListener('mouseout', e => { const i = e.target.closest && e.target.closest('[data-info]'); if (i && canHover()) hideTip(); });
 document.addEventListener('focusin', e => { const i = e.target.closest && e.target.closest('.info'); if (i && canHover()) showTip(i); });
 document.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('.info') && canHover()) hideTip(); });
 window.addEventListener('scroll', hideTip, {passive: true});
 
 document.addEventListener('click', async e => {
-  const inf = e.target.closest('.info');
+  const inf = e.target.closest('[data-info]');
   if (inf){ e.preventDefault(); e.stopPropagation(); if (tipEl === inf && !canHover()) hideTip(); else showTip(inf); return; }
   hideTip();
   const el = e.target.closest('[data-a]'); if (!el) return;
@@ -1459,6 +1541,7 @@ document.addEventListener('click', async e => {
     document.getElementById('file').click();
   }
   else if (a === 'me'){ setMe(el.dataset.v); if (!DEMO && store.saveProfile) store.saveProfile({name: el.dataset.v}).catch(err => toast('Could not save: ' + (err.code || err.message), true)); render(); }
+  else if (a === 'whatclr'){ S.what = null; render(); }
   else if (a === 'svd'){ S.svOpen = !S.svOpen; render(); }
   else if (a === 'sec'){ const id = el.dataset.id; S.collapsed[id] = !S.collapsed[id]; saveCollapsed(); render(); }
   else if (a === 'collapseall'){ secIds.forEach(id => S.collapsed[id] = true); saveCollapsed(); render(); }
@@ -1466,26 +1549,26 @@ document.addEventListener('click', async e => {
   else if (a === 'tbl'){ S.chartTable = !S.chartTable; render(); }
   else if (a === 'settle'){
     const M = model();
-    try { await store.setSettled(M.sel, {net: M.st.net, at: todayStr(), by: ME || '', split: M.st.pct}); refresh(); }
+    try { await undoable('Marked as settled.', () => store.setSettled(M.sel, {net: M.st.net, at: todayStr(), by: ME || '', split: M.st.pct})); }
     catch (err){ toast('Could not save: ' + (err.code || err.message), true); }
   }
   else if (a === 'unsettle'){
-    try { await store.setSettled(model().sel, null); refresh(); }
+    try { await undoable('Settled mark removed.', () => store.setSettled(model().sel, null)); }
     catch (err){ toast('Could not save: ' + (err.code || err.message), true); }
   }
   else if (a === 'setpayer'){
-    try { await store.setPayers([{month: el.dataset.m, id: el.dataset.id}], el.dataset.v); refresh(); }
+    try { await undoable('Payer set to ' + el.dataset.v + '.', () => store.setPayers([{month: el.dataset.m, id: el.dataset.id}], el.dataset.v)); }
     catch (err){ toast('Could not save: ' + (err.code || err.message), true); }
   }
   else if (a === 'bulk'){
     const items = unsetItems(model().st); if (!items.length) return;
     if (!confirm(`Mark all ${items.length} items (${$2(items.reduce((x, t) => x - t.cents, 0))}) as paid by ${el.dataset.v}?`)) return;
-    try { await store.setPayers(items.map(t => ({month: t.month, id: t.id})), el.dataset.v); refresh(); }
+    try { await undoable(plural(items.length, 'item') + ' set to ' + el.dataset.v + '.', () => store.setPayers(items.map(t => ({month: t.month, id: t.id})), el.dataset.v)); }
     catch (err){ toast('Could not save: ' + (err.code || err.message), true); }
   }
   else if (a === 'payer'){
     const m = el.dataset.m, id = el.dataset.id, cur = BL.normPayer(((S.months[m] || {})[id] || {}).by);
-    try { await store.setPayer(m, id, cur === 'Sarthak' ? 'Vidhi' : 'Sarthak'); refresh(); }
+    try { await undoable('Payer changed.', () => store.setPayer(m, id, cur === 'Sarthak' ? 'Vidhi' : 'Sarthak')); }
     catch (err){ toast('Could not save: ' + (err.code || err.message), true); }
   }
   else if (a === 'toggle'){
@@ -1502,8 +1585,13 @@ document.addEventListener('click', async e => {
   else if (a === 'who'){ S.who = el.dataset.v; render(); }
   else if (a === 'chip'){ S.chip = el.dataset.v; document.querySelectorAll('.fchip').forEach(b => b.classList.toggle('on', b.dataset.v === S.chip)); applyFilter(); }
   else if (a === 'assign'){
-    try { await store.setCats([{month: el.dataset.m, id: el.dataset.id}], el.dataset.cat); refresh(); }
+    try { await undoable('Sorted into ' + el.dataset.cat + '.', () => store.setCats([{month: el.dataset.m, id: el.dataset.id}], el.dataset.cat)); }
     catch (err){ toast('Could not save: ' + (err.code || err.message), true); }
+  }
+  else if (a === 'alias'){
+    const bx = el.parentElement.querySelector('.aliasbox'); bx.hidden = !bx.hidden;
+    if (!bx.hidden) bx.querySelector('input').focus();
+    else { const n = bx.querySelector('input').value.split(',').map(x => x.trim()).filter(Boolean).length; el.textContent = n ? 'Also matches (' + n + ')' : '+ Also matches'; }
   }
   else if (a === 'swho'){
     S.setWho = el.dataset.v; applySetWho();
@@ -1526,6 +1614,7 @@ document.addEventListener('click', async e => {
     const n = ms.reduce((c, m) => c + Object.keys(S.months[m] || {}).length, 0);
     const what = a === 'clrm' ? BL.monthLabel(sel.value) : 'all of ' + sel.value;
     if (!confirm(`Delete ${plural(n, 'transaction')} for ${what}? This cannot be undone.`)) return;
+    const snapC = snapState();
     try {
       await store.clearMonths(ms);
       for (const m of ms) for (const id of ['clrMonth']) { const o = document.querySelector('#' + id + ' option[value="' + m + '"]'); if (o) o.remove(); }
@@ -1533,7 +1622,7 @@ document.addEventListener('click', async e => {
       const left = new Set(BL.monthList(S.months).map(m => m.slice(0, 4)));
       document.querySelectorAll('#clrYear option').forEach(o => { if (!left.has(o.value)) o.remove(); });
       if (!document.querySelector('#clrMonth option')) document.querySelectorAll('.clr, .clr ~ p').forEach(x => x.style.display = 'none');
-      pickMonth(); toast('Cleared ' + what + '.');
+      pickMonth(); toast('Cleared ' + what + '.', false, async () => { await restoreState(snapC); if (S.tab === 'settings') render(); });
     } catch (err){ toast('Could not clear: ' + (err.code || err.message), true); }
   }
   else if (a === 'signout'){ await store.signOut(); }
