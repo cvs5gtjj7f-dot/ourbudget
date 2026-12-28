@@ -531,9 +531,9 @@ const BL = (() => {
   // Home loan with an offset account. Interest accrues every day on (balance - offset) at rate/365, is added to the
   // loan on the last day of each month, and repayments come out every 14 days (first one 14 days after the start).
   // pre[month] = Sarthak's saving that month BEFORE loan costs; the offset grows by that minus the month's repayments.
-  // Home loan with an offset account. Interest accrues every day on (balance - offset) at rate/365 and is PAID (not added to
-  // the loan) on the last day of each month. A fixed principal repayment comes off the balance every 14 days.
-  // pre[month] = Sarthak's saving that month BEFORE loan costs; the offset grows by that minus interest and principal paid.
+  // Home loan with an offset account. Interest accrues every day on (balance - offset) at rate/365 and is ADDED to the loan on
+  // the last day of each month. A fixed principal repayment comes off the balance every 14 days.
+  // Loan costs do not reduce savings: the offset grows by pre[month] (Sarthak's saving before loan costs); extra repayments come out of it.
   function loanSim(L, pre, S0, firstData, lastData, todayISO){
     const P = +L.amount || 0, rate = (+L.rate || 0) / 100, years = Math.max(1, Math.round(+L.years || 30));
     const [sy, sm] = String(L.start || '2024-04').split('-').map(Number);
@@ -545,28 +545,34 @@ const BL = (() => {
     const days = 40 * 366, tdy = Date.parse(todayISO + 'T00:00:00Z');
     const di = Math.max(0, Math.ceil((tdy - t0) / 864e5)), k = Math.floor(di / 14);
     const X = +L.extra || 0, RA = +L.recur || 0, EVERY = L.every || 'monthly', NDAY = {weekly: 7, fortnightly: 14}[EVERY] || 0, MSTEP = {monthly: 1, quarterly: 3, yearly: 12}[EVERY] || 1, rate2 = L.rate2 !== '' && L.rate2 != null && Number.isFinite(+L.rate2) ? +L.rate2 / 100 : null;
-    let bal = P + k * R, off = Math.max(0, +L.offset || 0), accrued = 0, mRep = 0, cross = null, now = null, offData = null, totInt = 0, liveStart = -1, liveMonths = 0;
-    const months = {}, series = [];
-    for (let i = 0; i < days && bal > 0.005; i++){
-      const t = t0 + i * 864e5, d = new Date(t), mk = d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1);
-      const live = t >= tdy;
-      if (live && liveStart < 0) liveStart = i;
-      if (live && RA && NDAY && (i - liveStart) % NDAY === 0) off += RA;
-      if (i > 0 && i % 14 === 0){ const pay = Math.min(R + (live ? X : 0), bal); bal -= pay; mRep += pay; }
-      accrued += Math.max(0, bal - off) * (live && rate2 != null ? rate2 : rate) / 365;
-      if (cross === null && bal <= off + 0.005) cross = {t, m: mk};
-      if (now === null && t >= tdy) now = {bal, off, perDay: Math.max(0, bal - off) * rate / 365, m: mk};
-      if (new Date(t + 864e5).getUTCDate() === 1){
-        months[mk] = {interest: accrued, repay: mRep}; totInt += accrued;
-        const add = pre[mk] != null ? pre[mk] : S0;
-        off = Math.max(0, off + add - mRep - accrued);
-        if (live){ liveMonths++; if (RA && !NDAY && liveMonths % MSTEP === 0) off += RA; }
-        if (mk === lastData) offData = off;
-        series.push({m: mk, bal, off});
-        accrued = 0; mRep = 0;
+    const run = b0 => {
+      let bal = b0, off = Math.max(0, +L.offset || 0), accrued = 0, mRep = 0, mEx = 0, cross = null, now = null, offData = null, totInt = 0, liveStart = -1, liveMonths = 0;
+      const months = {}, series = [];
+      for (let i = 0; i < days && bal > 0.005; i++){
+        const t = t0 + i * 864e5, d = new Date(t), mk = d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1);
+        const live = t >= tdy;
+        if (live && liveStart < 0) liveStart = i;
+        if (live && RA && NDAY && (i - liveStart) % NDAY === 0) off += RA;
+        if (i > 0 && i % 14 === 0){ const pay = Math.min(R, bal), ex = live ? Math.min(X, bal - pay) : 0; bal -= pay + ex; mRep += pay; mEx += ex; }
+        accrued += Math.max(0, bal - off) * (live && rate2 != null ? rate2 : rate) / 365;
+        if (cross === null && bal <= off + 0.005) cross = {t, m: mk};
+        if (now === null && t >= tdy) now = {bal, off, perDay: Math.max(0, bal - off) * rate / 365, m: mk};
+        if (new Date(t + 864e5).getUTCDate() === 1){
+          months[mk] = {interest: accrued, repay: mRep}; totInt += accrued;
+          const add = pre[mk] != null ? pre[mk] : S0;
+          bal += accrued - 0;
+          off = Math.max(0, off + add - mEx);
+          if (live){ liveMonths++; if (RA && !NDAY && liveMonths % MSTEP === 0) off += RA; }
+          if (mk === lastData) offData = off;
+          series.push({m: mk, bal, off});
+          accrued = 0; mRep = 0; mEx = 0;
+        }
       }
-    }
-    return {R, calc, months, series, cross, now, offData, rate, end: days, totInt, interestToCross: (() => { let a = 0; for (const [mk, r] of Object.entries(months)){ if (mk >= todayISO.slice(0, 7)) a += r.interest; if (cross && mk >= cross.m) break; } return a; })()};
+      return {R, calc, months, series, cross, now, offData, rate, end: days, totInt, interestToCross: (() => { let a = 0; for (const [mk, r] of Object.entries(months)){ if (mk >= todayISO.slice(0, 7)) a += r.interest; if (cross && mk >= cross.m) break; } return a; })()};
+    };
+    let adj = 0, res = run(P + k * R);
+    for (let n = 0; n < 4 && res.now && Math.abs(res.now.bal - P) > 0.5 && P > 0; n++){ adj += P - res.now.bal; res = run(P + k * R + adj); }
+    return res;
   }
 
   return {loanSim, DEFAULT_ITEMS, DEFAULT_RULES, GROUP_ORDER, MON, normCat, key, isUncat, monthly, parseCSV, parseDate, parseAmount,
@@ -893,7 +899,7 @@ function model(){
   const split = S.config.split != null ? S.config.split : 50;
   return {ctx, list, sel, keys, nMonths, sum, split, plan, noLoan, st: BL.settlement(sum, split)};
 }
-const monthSum = (m, M, view) => { const pp = view && M.noLoan ? {...M.plan, tx: {}} : M.plan; return BL.summarise(txsAll([m], pp), 1, ctxFor([m], 1, pp)); };
+const monthSum = (m, M, view) => { const pp = view === 'noloan' || (view && M.noLoan) ? {...M.plan, tx: {}} : M.plan; return BL.summarise(txsAll([m], pp), 1, ctxFor([m], 1, pp)); };
 const monthNet = (m, M) => BL.settlement(monthSum(m, M), M.split).net;
 const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const oweText = n => (n > 0 ? 'Vidhi owes Sarthak ' : 'Sarthak owes Vidhi ') + $2(Math.abs(n));
@@ -999,7 +1005,7 @@ function loanTab(M){
     const c = new Date(sim.cross.t);
     head = BL.monthLabel(sim.cross.m); sub = `in ${yrsMths(D, c)} · saving ${D0(S0)} a month before loan costs`;
   } else { head = 'Not in the term'; sub = hasData ? 'At this saving pace the offset does not catch up before the loan ends.' : 'Upload some transactions, or set a monthly saving in Settings, to forecast this.'; }
-  let h = `<h2 style="margin:8px 0 0;text-align:center;color:var(--mute);font-size:13px;letter-spacing:.14em;text-transform:uppercase">Loan balance = offset balance${info('Your offset account starts at the offset amount in Settings and grows by all of Sarthak’s savings. Interest is worked out every day on the loan balance minus the offset and paid at the end of each month, on top of the fortnightly principal repayment. The forecast assumes you keep saving what you have saved on average over the last three full months, before loan costs.')}</h2>`;
+  let h = `<h2 style="margin:8px 0 0;text-align:center;color:var(--mute);font-size:13px;letter-spacing:.14em;text-transform:uppercase">Loan balance = offset balance${info('Your offset account starts at the offset amount in Settings and grows by all of Sarthak’s savings. Interest is worked out every day on the loan balance minus the offset and added to the loan at the end of each month, and the fortnightly repayments come off it. Loan costs do not reduce his savings. The forecast assumes you keep saving what you have saved on average over the last three full months, before loan costs.')}</h2>`;
   h += `<div class="hero2" style="margin-top:4px"><div class="num" style="font-size:44px">${esc(head)}</div><div class="sub">${esc(sub)}</div></div>`;
   const dayI = now.perDay;
   const lines = [
@@ -1007,16 +1013,16 @@ function loanTab(M){
     ['Offset balance', f0(nowOff), `${D0(+L.offset || 0)} to start + Sarthak’s savings`],
     ['Interest-bearing amount', f0(Math.max(0, now.bal - nowOff)), 'loan minus offset'],
     ['Interest per day', D2(dayI), `${(+L.rate || 0)}% a year on the amount above`],
-    ['Fortnightly principal repayment', D2(sim.R), (+L.repay > 0 ? 'Set by you in Settings. Interest is charged on top, monthly.' : 'Not set, so worked out as the loan divided by the fortnights left in the term. Interest is charged on top, monthly.')]
+    ['Fortnightly principal repayment', D2(sim.R), (+L.repay > 0 ? 'Set by you in Settings. Interest is added to the loan monthly.' : 'Not set, so worked out as the loan divided by the fortnights left in the term. Interest is added to the loan monthly.')]
   ];
   const lm = pl.list[pl.list.length - 1], lr = lm && sim.months[lm];
   const rowsN = pl.list.slice(-6).reverse().map(m => { const r = sim.months[m]; return r ? {m, pre: pl.pre[m], i: r.interest, r: r.repay} : null; }).filter(Boolean);
   if (rowsN.length){
-    const top = rowsN[0], net = x => x.pre - x.i - x.r;
-    h += secHTML('loan-net', 'Net saving after loan costs', `<b class="${net(top) >= 0 ? 'ok' : 'bad'}">${f0(net(top))}</b><span class="mute small"> in ${BL.monthLabel(top.m)}</span>`,
-      `<div class="list"><table><tr><th>Month</th><th>Saved</th><th>Interest</th><th>Repaid</th><th>Net</th></tr>` +
-      rowsN.map(x => `<tr><td>${BL.monthLabel(x.m).replace(/ 20(\d\d)$/, " '$1")}</td><td>${D0(x.pre)}</td><td>−${D0(x.i)}</td><td>−${D0(x.r)}</td><td><b class="${net(x) >= 0 ? 'ok' : 'bad'}">${f0(net(x))}</b></td></tr>`).join('') + `</table></div>`,
-      'What Sarthak keeps each month once the loan interest and principal repayments are paid, from your real months. The offset grows by these actual amounts. For months you have not uploaded yet, the forecast uses the average of the last three full months (or the monthly saving you set in Settings).');
+    const top = rowsN[0];
+    h += secHTML('loan-net', 'Added to offset each month', `<b class="ok">${D0(top.pre)}</b><span class="mute small"> in ${BL.monthLabel(top.m)}</span>`,
+      `<div class="list"><table><tr><th>Month</th><th>To offset</th><th>Interest</th><th>Repaid</th><th>Loan</th></tr>` +
+      rowsN.map(x => `<tr><td>${BL.monthLabel(x.m).replace(/ 20(\d\d)$/, " '$1")}</td><td><b class="ok">${D0(x.pre)}</b></td><td>+${D0(x.i)}</td><td>−${D0(x.r)}</td><td class="${x.i - x.r > 0 ? 'bad' : 'ok'}">${x.i - x.r > 0 ? '+' : '−'}${D0(Math.abs(x.i - x.r))}</td></tr>`).join('') + `</table></div>`,
+      'Loan interest and repayments do not reduce Sarthak’s savings. All of his saving goes into the offset. Each month’s interest is added to the loan and the fortnightly repayments come off it, so the last column is how much the loan balance moved. For months you have not uploaded yet, the forecast uses the average of the last three full months (or the monthly saving you set in Settings).');
   }
   h += secHTML('loan-now', 'Where it stands', '', `<div class="sv">` + lines.map(l => `<div class="l"><span class="mute">${l[0]}${l[2] ? info(l[2]) : ''}</span><span><b>${l[1]}</b></span></div>`).join('') + `</div>`);
   const endIdx = sim.cross ? sim.series.findIndex(r => r.m >= sim.cross.m) + 7 : sim.series.length;
@@ -1050,7 +1056,7 @@ function savingsHTML(M, who){
   const cur = todayStr().slice(0, 7);
   let bS = 0, bV = 0;
   const rows = list.filter(m => m <= sel).map(m => {
-    const ms = monthSum(m, M), mst = BL.settlement(ms, M.split), x = BL.savings(ms, mst, inc, 1);
+    const ms = monthSum(m, M, 'noloan'), mst = BL.settlement(ms, M.split), x = BL.savings(ms, mst, inc, 1);
     bS += x.Sarthak.saved; bV += x.Vidhi.saved;
     return {m, x, balS: bS, balV: bV, flag: ms.uncat.spent > 0 || m === cur ? '*' : ''};
   });
@@ -1176,7 +1182,7 @@ function whoHTML(){
   const w = curWho();
   return `<div class="who" role="tablist">` + [['Together', 'Ours'], ['Sarthak', 'Sarthak'], ['Vidhi', 'Vidhi']].map(([v, l]) =>
     `<button data-a="who" data-v="${v}" class="${w === v ? 'on' : ''}" role="tab" aria-selected="${w === v}"><i class="dot" style="background:${PCOL[v]}"></i>${l}</button>`).join('') + `</div>` +
-    (w === 'Sarthak' ? `<div class="loantog" role="group" aria-label="Loan costs in spending"><span class="mute small">Spending</span><button data-a="noloan" data-v="0" class="${S.noLoan ? '' : 'on'}">With loan costs</button><button data-a="noloan" data-v="1" class="${S.noLoan ? 'on' : ''}">Without loan costs</button>${info('Loan interest and Loan repayment are part of Sarthak’s personal spending. Switch this to see his spending without them. Savings always include them.')}</div>` : '');
+    (w === 'Sarthak' ? `<div class="loantog" role="group" aria-label="Loan costs in spending"><span class="mute small">Spending</span><button data-a="noloan" data-v="0" class="${S.noLoan ? '' : 'on'}">With loan costs</button><button data-a="noloan" data-v="1" class="${S.noLoan ? 'on' : ''}">Without loan costs</button>${info('Loan interest and Loan repayment are part of Sarthak’s personal spending. Switch this to see his spending without them. Either way they do not reduce his savings.')}</div>` : '');
 }
 
 const splitMoney = c => { const d = Math.floor(Math.abs(c) / 100), ct = String(Math.abs(c) % 100).padStart(2, '0'); return {d, ct}; };
@@ -1412,7 +1418,7 @@ function loanSettingsHTML(){
     fld('ln-yrs', 'Loan term (years)', L.years, 'type="number" inputmode="numeric" min="1" max="40" step="1"') +
     fld('ln-start', 'Loan start month', L.start, 'type="month"', 'With the term, this gives the loan’s end date, which sets the default repayment.') +
     fld('ln-off', 'Offset amount at the start ($)', L.offset, 'type="number" inputmode="decimal" min="0" step="1"', 'What was in the offset account before your first month in this app. Sarthak’s savings are added on top of this.') +
-    fld('ln-rep', 'Fortnightly principal repayment ($)', L.repay, 'type="number" inputmode="decimal" min="0" step="0.01" placeholder="loan ÷ fortnights left"', 'The amount that comes off the loan every fortnight. Interest is charged on top of this, monthly. Leave blank to spread the loan evenly over the fortnights left in the term.') +
+    fld('ln-rep', 'Fortnightly principal repayment ($)', L.repay, 'type="number" inputmode="decimal" min="0" step="0.01" placeholder="loan ÷ fortnights left"', 'The amount that comes off the loan every fortnight. Interest is added to the loan monthly. Leave blank to spread the loan evenly over the fortnights left in the term.') +
     fld('ln-sav', 'Monthly saving to forecast ($, optional)', L.saving, 'type="number" inputmode="decimal" step="1" placeholder="auto"', 'Sarthak’s saving per month before loan costs. Leave blank to use the average of the last three full months.') +
     `</div>`;
 }
