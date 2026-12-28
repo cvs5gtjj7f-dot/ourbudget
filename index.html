@@ -29,7 +29,7 @@ body{margin:0;background:radial-gradient(900px 520px at 12% -8%,rgba(122,72,214,
   padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 48px)}
 .wrap{max-width:720px;margin:0 auto;padding:0 14px}
 h1{font-size:24px;font-weight:600;margin:0;letter-spacing:-.01em}
-h2{font-size:13px;margin:26px 0 8px;text-transform:uppercase;letter-spacing:.14em;color:var(--mute);font-weight:500}
+h2{font-size:13px;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.14em;color:var(--mute);font-weight:500}
 .mute{color:var(--mute)} .small{font-size:13px} .pad{padding:24px 0}
 header{position:relative;z-index:6;display:flex;align-items:center;justify-content:center;min-height:64px;padding:12px 0 6px}
 button,select,input,textarea{font:inherit;color:inherit}
@@ -75,8 +75,8 @@ td{padding:11px 12px;text-align:right;border-top:1px solid var(--line)}
 th:first-child,td:first-child{text-align:left}
 tr[data-a]{cursor:pointer} tr.sel td{background:var(--track);font-weight:600}
 :root{--c-bar:#7AFFA1;--c-over:#FFA27D;--c-grid:#262626;--c-base:#3a3a3a;--c-ref:#9b9b9b}
-.sec{margin-top:20px}
-.sechead{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;width:100%;background:none;border:none;padding:6px 2px;min-height:44px;text-align:left}
+.sec{margin-top:10px}
+.sechead{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;width:100%;background:none;border:none;padding:2px 2px;min-height:40px;text-align:left}
 .sechead b{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);flex:1}
 .sechead .secr{font-size:19px;font-weight:600;color:var(--mute);text-align:center;flex:0 0 100%;order:5;padding:0 0 4px}.sechead .secr:empty{display:none}.sechead b{text-align:left}
 .chev{position:absolute;left:2px;top:14px;width:14px;color:var(--mute);font-size:13px}.sechead b{text-align:center!important;padding:0 18px}.card .chev{top:9px}
@@ -113,7 +113,7 @@ tr[data-a]{cursor:pointer} tr.sel td{background:var(--track);font-weight:600}
 .pie circle{stroke-linecap:butt}.pie .pt1{font-size:11px;font-weight:700;fill:var(--ink)}.pie .pt2{font-size:6px;fill:var(--mute)}
 .pl{display:grid;grid-template-columns:12px 1fr auto 40px;gap:8px;align-items:center;font-size:14px;padding:5px 0}
 .pl i{width:12px;height:12px;border-radius:3px}.pl .pn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl .pv,.pl .pp{font-variant-numeric:tabular-nums}.pl .pp{text-align:right;color:var(--mute)}
-.lcwrap{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:10px 10px 6px;margin-top:10px}
+.lcwrap{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:8px 8px 4px;margin-top:6px}
 .lc{display:block;width:100%;height:auto}.lc .lg{stroke:var(--line);stroke-width:1}.lc .lz{stroke:var(--mute);stroke-width:1}.lc .la{font-size:9.5px;fill:var(--mute)}.lc .ld{stroke:#15131c;stroke-width:2}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:rgba(12,10,18,.82);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px 4px calc(env(safe-area-inset-bottom) + 6px)}
 .tabbar button{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;border:none;background:none;color:var(--mute);font-size:11px;font-weight:600;min-height:50px;padding:4px 0}
@@ -133,13 +133,13 @@ tr[data-a]{cursor:pointer} tr.sel td{background:var(--track);font-weight:600}
 .plus:hover::after,.plus:focus-visible::after{opacity:1}
 .card,.list,.piewrap,.lcwrap,.brow,.banner{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .btn.white{background:#fff;color:#000;border-color:transparent}
-.hero2{text-align:center;margin:18px 0 14px}
+.hero2{text-align:center;margin:10px 0 8px}
 .hero2 .lbl{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
 .hero2 .num{font-size:60px;font-weight:300;line-height:1.05;letter-spacing:-.03em;margin:4px 0 2px;font-variant-numeric:tabular-nums}
 .hero2 .num .cur{font-size:30px;vertical-align:.9em;margin-right:3px;color:var(--mute);font-weight:400}
 .hero2 .num .dec{font-size:30px;color:var(--mute);font-weight:300}
 .hero2 .sub{font-size:14px;color:var(--mute)}
-.caps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+.caps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 8px}
 .cap{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;padding:12px 8px 11px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-width:0}
 .cap.on{border-color:#fff}
 .cap .clab{justify-content:center;font-size:12px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:6px}
@@ -149,7 +149,7 @@ tr[data-a]{cursor:pointer} tr.sel td{background:var(--track);font-weight:600}
 .cap .cbar i{display:block;height:100%;border-radius:99px}
 .cap .cbar i.over{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.28) 0 4px,transparent 4px 8px)!important}
 .cap .cfoot{font-size:12px;color:var(--mute);line-height:1.25}
-.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 8px}
 .fact{display:flex;flex-direction:column;gap:5px;align-items:flex-start;padding:10px 11px;font:inherit;border-radius:18px;border:1px solid var(--line);background:var(--card);text-align:left;color:var(--ink);min-width:0}
 .fact .fi{flex:none;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.10);display:flex;align-items:center;justify-content:center;font-size:13px}
 .fact .fl{font-size:10px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;display:block}
@@ -168,7 +168,7 @@ tr[data-a]{cursor:pointer} tr.sel td{background:var(--track);font-weight:600}
 .fchip{min-height:34px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--mute);font-weight:600;font-size:13px}
 .fchip.on{background:var(--ink);color:#000;border-color:transparent}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tile{display:flex;flex-direction:column;gap:2px;padding:14px 14px 12px;border-radius:22px;border:1px solid var(--line);background:var(--card);cursor:pointer;min-width:0;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.tile{display:flex;flex-direction:column;gap:2px;padding:11px 12px 10px;border-radius:20px;border:1px solid var(--line);background:var(--card);cursor:pointer;min-width:0;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .tile .tn{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tile .ta{font-size:26px;font-weight:400;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15}
 .tile .ts{font-size:12px;color:var(--mute)}
@@ -207,18 +207,18 @@ tr[data-a]{cursor:pointer} tr.sel td{background:var(--track);font-weight:600}
 @keyframes lgB{0%,100%{transform:translateY(-5px)}50%{transform:translateY(5px)}}
 @keyframes lgC{0%,100%{opacity:.45}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.loader *{animation:none!important}}
-.whatgrid{display:grid;grid-template-columns:1fr;gap:8px}.whatgrid input{width:100%}.whatres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}.whatres>div{display:flex;flex-direction:column;gap:2px;padding:10px 6px;border-radius:16px;background:var(--card);border:1px solid var(--line)}.whatres b{font-size:17px}
+.whatrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.whatgrid select{width:100%;min-height:44px}.whatgrid{display:grid;grid-template-columns:1fr;gap:8px}.whatgrid input{width:100%}.whatres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}.whatres>div{display:flex;flex-direction:column;gap:2px;padding:10px 6px;border-radius:16px;background:var(--card);border:1px solid var(--line)}.whatres b{font-size:17px}
 .mvh{font-size:13px;color:var(--mute);text-align:center;font-weight:600;margin:12px 0 4px;text-transform:none;letter-spacing:0}.mv{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:baseline;padding:8px 2px;border-top:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}.mvc{font-weight:700}.mvd{min-width:92px;text-align:right;font-size:13px}
 .lnk{background:none;border:none;padding:0;font:inherit;color:var(--mute);text-decoration:underline;text-decoration-color:var(--mint);text-underline-offset:4px;cursor:pointer}.lnk:hover{color:var(--ink)}
 .brow.hide{display:none}.aliasbtn{width:100%;border:1px dashed var(--line);border-radius:14px;min-height:40px}.aliasbox{margin-top:8px}.aliasbox[hidden]{display:none}
 .info{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left:3px;vertical-align:middle;border-radius:50%;color:var(--mute);cursor:help;text-transform:none;letter-spacing:0;font-weight:400;flex:none}
 .info svg{width:16px;height:16px}.info:hover,.info:focus-visible{color:var(--ink);outline:none}.hit,.ld,.pie circle,.tbar{cursor:pointer}
 #tipbubble{position:fixed;z-index:30;display:none;max-width:280px;padding:10px 13px;border-radius:14px;background:#fff;color:#000;font-size:13px;line-height:1.4;font-weight:500;text-transform:none;letter-spacing:0;box-shadow:0 8px 28px rgba(0,0,0,.5);pointer-events:none}
-.sb b{color:var(--ink);font-weight:700}.sb .bd{color:var(--mute);font-weight:400}
+.sb{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap}.sb b{color:var(--ink);font-weight:700}.sb .bd{color:var(--mute);font-weight:400}
 .secr .sb b{color:var(--ink);font-size:21px}.secr .sb .bd{font-size:17px}.secr .leftn,.secr .ok,.secr .bad{font-size:16px}
-.hero2 .num{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 8px;font-size:54px}
+.hero2 .num{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 5px;font-size:54px}
 .hero2 .num .bd2{font-size:28px;color:var(--mute);font-weight:300;letter-spacing:-.01em}
-.cap .camt{white-space:nowrap;text-align:center}.cap .camt .sb{display:flex;flex-direction:column;align-items:center;line-height:1.15}.cap .camt .sb b{font-size:.95em}.cap .camt .bd{display:block;font-size:12px;color:var(--mute);font-weight:400;letter-spacing:0}
+.cap .camt{white-space:nowrap;text-align:center}.cap .camt .sb{display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.15}.cap .camt .sb b{font-size:.95em}.cap .camt .bd{display:block;font-size:12px;color:var(--mute);font-weight:400;letter-spacing:0}
 .tile .ta .bd{font-size:15px;color:var(--mute);font-weight:400;letter-spacing:0}
 .settled{color:var(--ok)}
 .panel{padding:14px 0;border-top:1px solid var(--line)} .panel:first-of-type{border-top:none;padding-top:2px}
@@ -542,13 +542,14 @@ const BL = (() => {
     const calc = P / left, R = +L.repay > 0 ? +L.repay : calc;
     const days = 40 * 366, tdy = Date.parse(todayISO + 'T00:00:00Z');
     const di = Math.max(0, Math.ceil((tdy - t0) / 864e5)), k = Math.floor(di / 14);
-    const X = +L.extra || 0, LUMP = +L.lump || 0, rate2 = L.rate2 !== '' && L.rate2 != null && Number.isFinite(+L.rate2) ? +L.rate2 / 100 : null;
-    let bal = P + k * R, off = Math.max(0, +L.offset || 0), accrued = 0, mRep = 0, cross = null, now = null, offData = null, totInt = 0, lumped = false;
+    const X = +L.extra || 0, RA = +L.recur || 0, EVERY = L.every || 'monthly', NDAY = {weekly: 7, fortnightly: 14}[EVERY] || 0, MSTEP = {monthly: 1, quarterly: 3, yearly: 12}[EVERY] || 1, rate2 = L.rate2 !== '' && L.rate2 != null && Number.isFinite(+L.rate2) ? +L.rate2 / 100 : null;
+    let bal = P + k * R, off = Math.max(0, +L.offset || 0), accrued = 0, mRep = 0, cross = null, now = null, offData = null, totInt = 0, liveStart = -1, liveMonths = 0;
     const months = {}, series = [];
     for (let i = 0; i < days && bal > 0.005; i++){
       const t = t0 + i * 864e5, d = new Date(t), mk = d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1);
       const live = t >= tdy;
-      if (live && !lumped){ lumped = true; off += LUMP; }
+      if (live && liveStart < 0) liveStart = i;
+      if (live && RA && NDAY && (i - liveStart) % NDAY === 0) off += RA;
       if (i > 0 && i % 14 === 0){ const pay = Math.min(R + (live ? X : 0), bal); bal -= pay; mRep += pay; }
       accrued += Math.max(0, bal - off) * (live && rate2 != null ? rate2 : rate) / 365;
       if (cross === null && bal <= off + 0.005) cross = {t, m: mk};
@@ -557,6 +558,7 @@ const BL = (() => {
         months[mk] = {interest: accrued, repay: mRep}; totInt += accrued;
         const add = pre[mk] != null ? pre[mk] : S0;
         off = Math.max(0, off + add - mRep - accrued);
+        if (live){ liveMonths++; if (RA && !NDAY && liveMonths % MSTEP === 0) off += RA; }
         if (mk === lastData) offData = off;
         series.push({m: mk, bal, off});
         accrued = 0; mRep = 0;
@@ -597,7 +599,9 @@ const S = {
   settled: {}, collapsed: {}, chartTable: false
 };
 try { S.collapsed = JSON.parse(localStorage.getItem('bt_collapsed') || '{}'); } catch (e) {}
-const saveCollapsed = () => { try { localStorage.setItem('bt_collapsed', JSON.stringify(S.collapsed)); } catch (e) {} if (!DEMO && store && store.saveProfile) store.saveProfile({collapsed: Object.keys(S.collapsed).filter(k => S.collapsed[k])}).catch(() => {}); };
+const DEF_CLOSED = id => /^(pie-|paid-(Sarthak|Vidhi)$|months$|trends$|unbudgeted-|loan-years$|loan-months$|loan-what$)/.test(id);
+const isClosed = id => S.collapsed[id] === undefined ? DEF_CLOSED(id) : !!S.collapsed[id];
+const saveCollapsed = () => { try { localStorage.setItem('bt_collapsed', JSON.stringify(S.collapsed)); } catch (e) {} if (!DEMO && store && store.saveProfile) store.saveProfile({collapsed: Object.keys(S.collapsed).map(k => S.collapsed[k] ? k : '!' + k)}).catch(() => {}); };
 let ME = ''; try { if (DEMO) ME = localStorage.getItem('bt_me') || ''; } catch (e) {}
 const setMe = n => { ME = n; try { localStorage.setItem('bt_me', n); } catch (e) {} };
 
@@ -610,7 +614,7 @@ const fmt0 = new Intl.NumberFormat('en-AU', {style: 'currency', currency: 'AUD',
 const fmt2 = new Intl.NumberFormat('en-AU', {style: 'currency', currency: 'AUD'});
 const $0 = c => fmt0.format(c / 100), $2 = c => fmt2.format(c / 100);
 const info = t => `<span class="info" tabindex="0" role="button" aria-label="More information" data-info="${esc(t)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 11v5.2"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg></span>`;
-const sbHTML = (spent, budget) => `<span class="sb"><b>${$0(spent)}</b><span class="bd"> / ${$0(budget)}</span></span>`;
+const sbHTML = (spent, budget) => `<span class="sb"><b>${$0(spent)}</b><span class="bd">/ ${$0(budget)}</span></span>`;
 const dayLabel = dt => (+dt.slice(8, 10)) + ' ' + BL.MON[+dt.slice(5, 7) - 1];
 
 let toastTimer, pendingUndo = null;
@@ -694,7 +698,7 @@ async function makeFirebaseStore(){
     unsubs.push(onSnapshot(doc(db, 'budget', 'profiles'), snap => {
       const p = (snap.exists() ? (snap.data() || {}) : {})[S.user.uid] || {};
       if (p.name) ME = p.name;
-      if (Array.isArray(p.collapsed)){ S.collapsed = {}; p.collapsed.forEach(k => S.collapsed[k] = true); try { localStorage.setItem('bt_collapsed', JSON.stringify(S.collapsed)); } catch (e) {} }
+      if (Array.isArray(p.collapsed)){ S.collapsed = {}; p.collapsed.forEach(k => { if (k[0] === '!') S.collapsed[k.slice(1)] = false; else S.collapsed[k] = true; }); try { localStorage.setItem('bt_collapsed', JSON.stringify(S.collapsed)); } catch (e) {} }
       refresh();
     }, fail));
     unsubs.push(onSnapshot(doc(db, 'budget', 'settlements'), snap => {
@@ -836,10 +840,10 @@ const panelHTML = (title, spent, budget, extra) =>
 /* ----- collapsible sections ----- */
 let secIds = [];
 function secHead(id, title, right, infoText){
-  const c = !!S.collapsed[id]; secIds.push(id);
+  const c = isClosed(id); secIds.push(id);
   return `<button class="sechead" data-a="sec" data-id="${esc(id)}" aria-expanded="${c ? 'false' : 'true'}"><span class="chev" aria-hidden="true">${c ? '▸' : '▾'}</span><b>${esc(title)}${infoText ? info(infoText) : ''}</b><span class="secr">${right || ''}</span></button>`;
 }
-const secHTML = (id, title, right, body, infoText) => `<div class="sec">${secHead(id, title, right, infoText)}${S.collapsed[id] ? '' : body}</div>`;
+const secHTML = (id, title, right, body, infoText) => `<div class="sec">${secHead(id, title, right, infoText)}${isClosed(id) ? '' : body}</div>`;
 
 /* ----- model shared by the view and the click handlers ----- */
 /* ----- home loan: feeds "Loan interest" and "Loan repayment" into Sarthak's spending ----- */
@@ -857,8 +861,8 @@ function loanPlan(){
   const manual = L.saving !== '' && L.saving != null && Number.isFinite(+L.saving);
   const S0 = manual ? +L.saving : auto;
   const sim = BL.loanSim(L, pre, S0, list[0] || '9999-99', list[list.length - 1] || '', todayStr());
-  const W = S.what || {}, hasW = (+W.extra > 0) || (+W.lump > 0) || (W.rate !== '' && W.rate != null && Number.isFinite(+W.rate) && +W.rate !== +L.rate);
-  const sim2 = hasW ? BL.loanSim({...L, extra: +W.extra || 0, lump: +W.lump || 0, rate2: W.rate === '' || W.rate == null ? '' : +W.rate}, pre, S0, list[0] || '9999-99', list[list.length - 1] || '', todayStr()) : null;
+  const W = S.what || {}, hasW = (+W.extra > 0) || (+W.recur > 0) || (W.rate !== '' && W.rate != null && Number.isFinite(+W.rate) && +W.rate !== +L.rate);
+  const sim2 = hasW ? BL.loanSim({...L, extra: +W.extra || 0, recur: +W.recur || 0, every: W.every || 'monthly', rate2: W.rate === '' || W.rate == null ? '' : +W.rate}, pre, S0, list[0] || '9999-99', list[list.length - 1] || '', todayStr()) : null;
   const tx = {};
   for (const m of list){
     const r = sim.months[m]; if (!r || r.repay <= 0) continue;
@@ -1002,6 +1006,17 @@ function loanTab(M){
     ['Interest per day', D2(dayI), `${(+L.rate || 0)}% a year on the amount above`],
     ['Fortnightly principal repayment', D2(sim.R), (+L.repay > 0 ? 'Set by you in Settings. Interest is charged on top, monthly.' : 'Not set, so worked out as the loan divided by the fortnights left in the term. Interest is charged on top, monthly.')]
   ];
+  const lm = pl.list[pl.list.length - 1], lr = lm && sim.months[lm];
+  const typI = now.perDay * 365 / 12, typR = sim.R * 26 / 12;
+  const cols = [];
+  if (lr) cols.push({t: BL.monthLabel(lm), pre: pl.pre[lm], i: lr.interest, r: lr.repay});
+  cols.push({t: 'Typical month', pre: S0, i: typI, r: typR});
+  const nrow = (lab, f, cls) => `<tr><td>${lab}</td>${cols.map(c => `<td class="${cls || ''}">${f(c)}</td>`).join('')}</tr>`;
+  h += secHTML('loan-net', 'Net saving after loan costs', `<b class="${cols[cols.length - 1].pre - cols[cols.length - 1].i - cols[cols.length - 1].r >= 0 ? 'ok' : 'bad'}">${f0(cols[cols.length - 1].pre - cols[cols.length - 1].i - cols[cols.length - 1].r)}</b><span class="mute small"> a month</span>`,
+    `<div class="list"><table><tr><th></th>${cols.map(c => `<th>${esc(c.t)}</th>`).join('')}</tr>` +
+    nrow('Saved before loan', c => D0(c.pre)) + nrow('Loan interest', c => '−' + D0(c.i)) + nrow('Loan repayment', c => '−' + D0(c.r)) +
+    nrow('<b>Net saving</b>', c => '<b>' + f0(c.pre - c.i - c.r) + '</b>', '') + `</table></div>`,
+    'What Sarthak keeps each month once interest and the principal repayments are paid. This is the amount that grows the offset (the repayments also cut the loan). The typical month uses the forecast saving and the interest and repayments for today’s balances.');
   h += secHTML('loan-now', 'Where it stands', '', `<div class="sv">` + lines.map(l => `<div class="l"><span class="mute">${l[0]}${l[2] ? info(l[2]) : ''}</span><span><b>${l[1]}</b></span></div>`).join('') + `</div>`);
   const endIdx = sim.cross ? sim.series.findIndex(r => r.m >= sim.cross.m) + 7 : sim.series.length;
   const ser = sim.series.slice(0, Math.max(2, Math.min(sim.series.length, endIdx)));
@@ -1016,10 +1031,10 @@ function loanTab(M){
       `<div class="small mute" style="text-align:center;margin-top:6px">Compared with the plan above, from today onward.</div>`;
   }
   h += secHTML('loan-what', 'What if…', '', `<div class="whatgrid"><div><label class="small mute">Extra each fortnight ($)</label><input id="w-extra" type="number" inputmode="decimal" min="0" step="10" value="${esc(W.extra ?? '')}" placeholder="0"></div>` +
-    `<div><label class="small mute">Lump sum into offset ($)</label><input id="w-lump" type="number" inputmode="decimal" min="0" step="100" value="${esc(W.lump ?? '')}" placeholder="0"></div>` +
+    `<div class="whatrow"><div><label class="small mute">Add to offset ($)</label><input id="w-recur" type="number" inputmode="decimal" min="0" step="50" value="${esc(W.recur ?? '')}" placeholder="0"></div><div><label class="small mute">How often</label><select id="w-every">${optsHTML([['weekly', 'Weekly'], ['fortnightly', 'Fortnightly'], ['monthly', 'Monthly'], ['quarterly', 'Quarterly'], ['yearly', 'Yearly']], W.every || 'monthly')}</select></div></div>` +
     `<div><label class="small mute">New interest rate (%)</label><input id="w-rate" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(W.rate ?? '')}" placeholder="${esc(+L.rate || 0)}"></div></div>` + res +
     (pl.sim2 ? `<div style="text-align:center;margin-top:8px"><button class="ghost" data-a="whatclr">Reset</button></div>` : ''),
-    'Try changes without saving them. Extra goes straight onto the loan every fortnight, the lump sum is added to the offset today, and the new rate applies from today. The comparison is to the plan above.');
+    'Try changes without saving them. Extra goes straight onto the loan every fortnight, the recurring payment is added to the offset from today on the schedule you pick, and the new rate applies from today. The comparison is to the plan above.');
   const yrs = {}; for (const r of sim.series) yrs[r.m.slice(0, 4)] = r;
   const tr = Object.entries(yrs).filter(([y]) => y >= String(D.getFullYear()) || (sim.cross && y <= sim.cross.m.slice(0, 4))).filter(([y]) => !sim.cross || y <= String(+sim.cross.m.slice(0, 4) + 1)).slice(0, 25);
   h += secHTML('loan-years', 'Year by year', '', `<div class="list"><table><tr><th>End of</th><th>Loan</th><th>Offset</th><th>Gap</th></tr>` + tr.map(([y, r]) => `<tr><td>${y}</td><td>${D0(r.bal)}</td><td>${D0(r.off)}</td><td class="${r.bal - r.off <= 0 ? 'ok' : ''}">${f0(r.bal - r.off)}</td></tr>`).join('') + `</table></div>`, 'Balances at 31 December. The gap is the part of the loan that still earns interest.');
@@ -1064,7 +1079,7 @@ function savingsHTML(M, who){
 
 function lineChartHTML(rows, people){
   const keys = people.map(w => w === 'Sarthak' ? 'balS' : 'balV');
-  const W = 340, H = 190, L = 44, R = 12, T = 12, B = 26, pw = W - L - R, ph = H - T - B;
+  const W = 340, H = 150, L = 44, R = 12, T = 12, B = 26, pw = W - L - R, ph = H - T - B;
   const vals = rows.flatMap(r => [...keys.map(k => r[k]), 0]);
   const hi = niceMax(Math.max(...vals)), lo = Math.min(0, ...vals) < 0 ? -niceMax(-Math.min(...vals)) : 0;
   const x = i => L + (rows.length === 1 ? pw / 2 : i / (rows.length - 1) * pw), y = v => T + (hi - v) / (hi - lo) * ph;
@@ -1172,7 +1187,7 @@ function monthNote(sel){
 function heroHTML(M){
   const {sum, st, sel, keys} = M, t = splitMoney(st.spent);
   const label = S.view === 'ytd' ? `Our spending ${BL.monthLabel(keys.length ? keys[0] : sel)} to ${BL.monthLabel(sel)}` : `Our spending in ${BL.monthLabel(sel)}`;
-  return `<div class="hero2"><div class="lbl">${esc(label)}</div><div class="num"><span><span class="cur">$</span><span class="cnt" data-v="${t.d}">${t.d.toLocaleString('en-AU')}</span><span class="dec">.${t.ct}</span></span><span class="bd2">/ ${$0(st.budget)}</span></div>` +
+  return `<div class="hero2"><div class="lbl">${esc(label)}</div><div class="num"><span><span class="cur">$</span><span class="cnt" data-v="${t.d}">${t.d.toLocaleString('en-AU')}</span><span class="dec">.${t.ct}</span></span><span class="bd2">/${$0(st.budget)}</span></div>` +
     `<div class="sub">${leftHTML(st.budget, st.spent)} · ${monthNote(sel)}${sum.uncat.spent ? ' · ' + $0(sum.uncat.spent) + ' still to sort' : ''}</div></div>`;
 }
 function capsHTML(M){
@@ -1452,9 +1467,9 @@ function applySetWho(){
 document.addEventListener('change', e => {
   const t = e.target; if (!t.classList) return;
   if (t.classList.contains('b-group')) applySetWho();
-  if (t.id === 'w-extra' || t.id === 'w-lump' || t.id === 'w-rate'){
+  if (t.id === 'w-extra' || t.id === 'w-recur' || t.id === 'w-every' || t.id === 'w-rate'){
     const g = id => document.getElementById(id).value;
-    S.what = {extra: g('w-extra'), lump: g('w-lump'), rate: g('w-rate')}; render();
+    S.what = {extra: g('w-extra'), recur: g('w-recur'), every: g('w-every'), rate: g('w-rate')}; render();
   }
 });
 function readLoan(){
@@ -1543,9 +1558,9 @@ document.addEventListener('click', async e => {
   else if (a === 'me'){ setMe(el.dataset.v); if (!DEMO && store.saveProfile) store.saveProfile({name: el.dataset.v}).catch(err => toast('Could not save: ' + (err.code || err.message), true)); render(); }
   else if (a === 'whatclr'){ S.what = null; render(); }
   else if (a === 'svd'){ S.svOpen = !S.svOpen; render(); }
-  else if (a === 'sec'){ const id = el.dataset.id; S.collapsed[id] = !S.collapsed[id]; saveCollapsed(); render(); }
+  else if (a === 'sec'){ const id = el.dataset.id; S.collapsed[id] = !isClosed(id); saveCollapsed(); render(); }
   else if (a === 'collapseall'){ secIds.forEach(id => S.collapsed[id] = true); saveCollapsed(); render(); }
-  else if (a === 'expandall'){ S.collapsed = {}; saveCollapsed(); render(); }
+  else if (a === 'expandall'){ secIds.forEach(id => S.collapsed[id] = false); saveCollapsed(); render(); }
   else if (a === 'tbl'){ S.chartTable = !S.chartTable; render(); }
   else if (a === 'settle'){
     const M = model();
