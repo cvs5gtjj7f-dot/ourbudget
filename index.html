@@ -533,7 +533,7 @@ const BL = (() => {
   // pre[month] = Sarthak's saving that month BEFORE loan costs; the offset grows by that minus the month's repayments.
   // Home loan with an offset account. Interest accrues every day on (balance - offset) at rate/365 and is ADDED to the loan on
   // the last day of each month. A fixed principal repayment comes off the balance every 14 days.
-  // Loan costs do not reduce savings: the offset grows by pre[month] (Sarthak's saving before loan costs); extra repayments come out of it.
+  // The offset grows by pre[month] (Sarthak's saving before loan costs) minus the principal repayments, which are paid out of the offset.
   function loanSim(L, pre, S0, firstData, lastData, todayISO){
     const P = +L.amount || 0, rate = (+L.rate || 0) / 100, years = Math.max(1, Math.round(+L.years || 30));
     const [sy, sm] = String(L.start || '2024-04').split('-').map(Number);
@@ -561,7 +561,7 @@ const BL = (() => {
           months[mk] = {interest: accrued, repay: mRep}; totInt += accrued;
           const add = pre[mk] != null ? pre[mk] : S0;
           bal += accrued - 0;
-          off = Math.max(0, off + add - mEx);
+          off = Math.max(0, off + add - mRep - mEx);
           if (live){ liveMonths++; if (RA && !NDAY && liveMonths % MSTEP === 0) off += RA; }
           if (mk === lastData) offData = off;
           series.push({m: mk, bal, off});
@@ -1005,12 +1005,12 @@ function loanTab(M){
     const c = new Date(sim.cross.t);
     head = BL.monthLabel(sim.cross.m); sub = `in ${yrsMths(D, c)} · saving ${D0(S0)} a month before loan costs`;
   } else { head = 'Not in the term'; sub = hasData ? 'At this saving pace the offset does not catch up before the loan ends.' : 'Upload some transactions, or set a monthly saving in Settings, to forecast this.'; }
-  let h = `<h2 style="margin:8px 0 0;text-align:center;color:var(--mute);font-size:13px;letter-spacing:.14em;text-transform:uppercase">Loan balance = offset balance${info('Your offset account starts at the offset amount in Settings and grows by all of Sarthak’s savings. Interest is worked out every day on the loan balance minus the offset and added to the loan at the end of each month, and the fortnightly repayments come off it. Loan costs do not reduce his savings. The forecast assumes you keep saving what you have saved on average over the last three full months, before loan costs.')}</h2>`;
+  let h = `<h2 style="margin:8px 0 0;text-align:center;color:var(--mute);font-size:13px;letter-spacing:.14em;text-transform:uppercase">Loan balance = offset balance${info('Your offset account starts at the offset amount in Settings and grows by all of Sarthak’s savings. Each month the offset grows by his saving minus the fortnightly loan repayments, which are paid out of the offset. Interest is worked out every day on the loan balance minus the offset and added to the loan at the end of each month. The forecast assumes you keep saving what you have saved on average over the last three full months, before loan costs.')}</h2>`;
   h += `<div class="hero2" style="margin-top:4px"><div class="num" style="font-size:44px">${esc(head)}</div><div class="sub">${esc(sub)}</div></div>`;
   const dayI = now.perDay;
   const lines = [
     ['<button class="lnk" data-a="tab" data-v="settings">Loan balance today</button>', f0(now.bal), 'This is the loan amount you entered in Settings. Tap the label to change it.'],
-    ['Offset balance', f0(nowOff), `${D0(+L.offset || 0)} to start + Sarthak’s savings`],
+    ['Offset balance', f0(nowOff), `${D0(+L.offset || 0)} to start + Sarthak’s savings − loan repayments`],
     ['Interest-bearing amount', f0(Math.max(0, now.bal - nowOff)), 'loan minus offset'],
     ['Interest per day', D2(dayI), `${(+L.rate || 0)}% a year on the amount above`],
     ['Fortnightly principal repayment', D2(sim.R), (+L.repay > 0 ? 'Set by you in Settings. Interest is added to the loan monthly.' : 'Not set, so worked out as the loan divided by the fortnights left in the term. Interest is added to the loan monthly.')]
@@ -1019,10 +1019,11 @@ function loanTab(M){
   const rowsN = pl.list.slice(-6).reverse().map(m => { const r = sim.months[m]; return r ? {m, pre: pl.pre[m], i: r.interest, r: r.repay} : null; }).filter(Boolean);
   if (rowsN.length){
     const top = rowsN[0];
-    h += secHTML('loan-net', 'Added to offset each month', `<b class="ok">${D0(top.pre)}</b><span class="mute small"> in ${BL.monthLabel(top.m)}</span>`,
-      `<div class="list"><table><tr><th>Month</th><th>To offset</th><th>Interest</th><th>Repaid</th><th>Loan</th></tr>` +
-      rowsN.map(x => `<tr><td>${BL.monthLabel(x.m).replace(/ 20(\d\d)$/, " '$1")}</td><td><b class="ok">${D0(x.pre)}</b></td><td>+${D0(x.i)}</td><td>−${D0(x.r)}</td><td class="${x.i - x.r > 0 ? 'bad' : 'ok'}">${x.i - x.r > 0 ? '+' : '−'}${D0(Math.abs(x.i - x.r))}</td></tr>`).join('') + `</table></div>`,
-      'Loan interest and repayments do not reduce Sarthak’s savings. All of his saving goes into the offset. Each month’s interest is added to the loan and the fortnightly repayments come off it, so the last column is how much the loan balance moved. For months you have not uploaded yet, the forecast uses the average of the last three full months (or the monthly saving you set in Settings).');
+    const to = x => x.pre - x.r;
+    h += secHTML('loan-net', 'Added to offset each month', `<b class="${to(top) >= 0 ? 'ok' : 'bad'}">${f0(to(top))}</b><span class="mute small"> in ${BL.monthLabel(top.m)}</span>`,
+      `<div class="list"><table><tr><th>Month</th><th>Saved</th><th>Repaid</th><th>To offset</th><th>Interest</th></tr>` +
+      rowsN.map(x => `<tr><td>${BL.monthLabel(x.m).replace(/ 20(\d\d)$/, " '$1")}</td><td>${D0(x.pre)}</td><td>−${D0(x.r)}</td><td><b class="${to(x) >= 0 ? 'ok' : 'bad'}">${f0(to(x))}</b></td><td>+${D0(x.i)}</td></tr>`).join('') + `</table></div>`,
+      'Sarthak’s saving goes into the offset, and the fortnightly loan repayments are paid out of it, so the offset grows by the saving minus the repayments. The repayments also come off the loan. Each month’s interest is added to the loan instead of coming out of the offset. For months you have not uploaded yet, the forecast uses the average of the last three full months (or the monthly saving you set in Settings).');
   }
   h += secHTML('loan-now', 'Where it stands', '', `<div class="sv">` + lines.map(l => `<div class="l"><span class="mute">${l[0]}${l[2] ? info(l[2]) : ''}</span><span><b>${l[1]}</b></span></div>`).join('') + `</div>`);
   const endIdx = sim.cross ? sim.series.findIndex(r => r.m >= sim.cross.m) + 7 : sim.series.length;
@@ -1417,7 +1418,7 @@ function loanSettingsHTML(){
     fld('ln-rate', 'Interest rate (% a year)', L.rate, 'type="number" inputmode="decimal" min="0" step="0.01"') +
     fld('ln-yrs', 'Loan term (years)', L.years, 'type="number" inputmode="numeric" min="1" max="40" step="1"') +
     fld('ln-start', 'Loan start month', L.start, 'type="month"', 'With the term, this gives the loan’s end date, which sets the default repayment.') +
-    fld('ln-off', 'Offset amount at the start ($)', L.offset, 'type="number" inputmode="decimal" min="0" step="1"', 'What was in the offset account before your first month in this app. Sarthak’s savings are added on top of this.') +
+    fld('ln-off', 'Offset amount at the start ($)', L.offset, 'type="number" inputmode="decimal" min="0" step="1"', 'What was in the offset account before your first month in this app. Sarthak’s savings are added on top of this, and loan repayments are taken out.') +
     fld('ln-rep', 'Fortnightly principal repayment ($)', L.repay, 'type="number" inputmode="decimal" min="0" step="0.01" placeholder="loan ÷ fortnights left"', 'The amount that comes off the loan every fortnight. Interest is added to the loan monthly. Leave blank to spread the loan evenly over the fortnights left in the term.') +
     fld('ln-sav', 'Monthly saving to forecast ($, optional)', L.saving, 'type="number" inputmode="decimal" step="1" placeholder="auto"', 'Sarthak’s saving per month before loan costs. Leave blank to use the average of the last three full months.') +
     `</div>`;
